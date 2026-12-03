@@ -576,4 +576,6 @@ def cart(user=Depends(get_current_user)):
     return {
         "message": "Корзина пользователя",
         "user": user["name"]
-    }
+    } 
+
+
