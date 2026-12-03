@@ -1,0 +1,53 @@
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: #f4f8f3;
+    color: #254b35;
+}
+
+header {
+    background-color: white;
+    padding: 25px;
+    text-align: center;
+}
+
+header h1 {
+    color: #28734d;
+}
+
+nav a {
+    color: #28734d;
+    text-decoration: none;
+    margin: 10px;
+}
+
+main {
+    text-align: center;
+    padding: 30px 20px;
+}
+
+.welcome {
+    padding: 40px 10px;
+}
+
+.products {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.product {
+    background-color: white;
+    padding: 25px;
+    width: 180px;
+    border-radius: 12px;
+}
+
+footer {
+    background-color: #28734d;
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
