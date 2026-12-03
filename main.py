@@ -1,11 +1,13 @@
-
 import bcrypt
 import secrets
 
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
 from database import get_connection
 
+
+# Создание приложения
 
 app = FastAPI(title="Gulkhan Flowers")
 security = HTTPBearer(auto_error=False)
@@ -13,6 +15,7 @@ active_users = {}
 
 
 # Работа с базой данных
+
 def db_execute(query, params=(), fetch=None, commit=False):
     connection = get_connection()
     cursor = connection.cursor()
@@ -25,9 +28,11 @@ def db_execute(query, params=(), fetch=None, commit=False):
 
         if fetch == "one":
             return cursor.fetchone()
-        elif fetch == "all":
+
+        if fetch == "all":
             return cursor.fetchall()
-        elif fetch == "rowcount":
+
+        if fetch == "rowcount":
             return cursor.rowcount
 
     finally:
@@ -35,7 +40,8 @@ def db_execute(query, params=(), fetch=None, commit=False):
         connection.close()
 
 
-# Проверка пользователя
+# Проверка авторизации
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
@@ -47,9 +53,11 @@ def get_current_user(
     if token not in active_users:
         raise HTTPException(401, "Токен недействителен!")
 
+    user_id = active_users[token]
+
     user = db_execute(
         "SELECT id, name, login, role FROM users WHERE id = %s",
-        (active_users[token],),
+        (user_id,),
         fetch="one"
     )
 
@@ -67,17 +75,20 @@ def get_current_user(
 
 
 # Проверка ролей
+
 def require_roles(*roles):
 
     def check_role(user=Depends(get_current_user)):
         if user["role"] not in roles:
             raise HTTPException(403, "У вас нет доступа!")
+
         return user
 
     return check_role
 
 
 # Главная страница
+
 @app.get("/")
 def home():
     return {
@@ -87,14 +98,16 @@ def home():
     }
 
 
-# Проверка базы данных
+# Проверка подключения к базе данных
+
 @app.get("/test-db")
 def test_db():
     db_execute("SELECT 1")
     return {"message": "PostgreSQL подключена!"}
 
 
-# Регистрация
+# Регистрация пользователя
+
 @app.post("/register")
 def register(name: str, login: str, password: str):
 
@@ -124,10 +137,14 @@ def register(name: str, login: str, password: str):
         commit=True
     )
 
-    return {"message": "Регистрация прошла успешно!", "role": "customer"}
+    return {
+        "message": "Регистрация прошла успешно!",
+        "role": "customer"
+    }
 
 
-# Вход
+# Вход в аккаунт
+
 @app.post("/login")
 def login(login: str, password: str):
 
@@ -140,7 +157,12 @@ def login(login: str, password: str):
     if user is None:
         raise HTTPException(401, "Неправильный логин или пароль!")
 
-    if not bcrypt.checkpw(password.encode(), user[2].encode()):
+    password_correct = bcrypt.checkpw(
+        password.encode(),
+        user[2].encode()
+    )
+
+    if not password_correct:
         raise HTTPException(401, "Неправильный логин или пароль!")
 
     token = secrets.token_hex(32)
@@ -162,7 +184,8 @@ def login(login: str, password: str):
     }
 
 
-# Выход
+# Выход из аккаунта
+
 @app.post("/logout")
 def logout(user=Depends(get_current_user)):
 
@@ -171,10 +194,10 @@ def logout(user=Depends(get_current_user)):
     return {"message": "Вы вышли из аккаунта!"}
 
 
-# Профиль
+# Просмотр профиля
+
 @app.get("/profile")
 def profile(user=Depends(get_current_user)):
-
     return {
         "id": user["id"],
         "name": user["name"],
@@ -183,12 +206,12 @@ def profile(user=Depends(get_current_user)):
     }
 
 
-# Список пользователей
+# Просмотр пользователей супер-администратором
+
 @app.get("/super-admin/users")
 def super_admin_users(
     user=Depends(require_roles("super_admin"))
 ):
-
     users = db_execute(
         "SELECT id, name, login, role FROM users ORDER BY id",
         fetch="all"
@@ -196,18 +219,19 @@ def super_admin_users(
 
     result = []
 
-    for u in users:
+    for user_data in users:
         result.append({
-            "id": u[0],
-            "name": u[1],
-            "login": u[2],
-            "role": u[3]
+            "id": user_data[0],
+            "name": user_data[1],
+            "login": user_data[2],
+            "role": user_data[3]
         })
 
     return result
 
 
-# Изменение роли
+# Изменение роли пользователя
+
 @app.put("/super-admin/change-role")
 def change_role(
     login: str,
@@ -223,7 +247,8 @@ def change_role(
 
     result = db_execute(
         """
-        UPDATE users SET role = %s
+        UPDATE users
+        SET role = %s
         WHERE login = %s AND role != 'super_admin'
         """,
         (new_role, login),
@@ -242,9 +267,9 @@ def change_role(
 
 
 # Панель администратора
+
 @app.get("/admin")
 def admin(user=Depends(require_roles("admin", "super_admin"))):
-
     return {
         "message": "Панель администратора",
         "user": user["name"],
@@ -258,35 +283,37 @@ def admin(user=Depends(require_roles("admin", "super_admin"))):
 
 
 # Просмотр товаров администратором
+
 @app.get("/admin/products")
 def admin_products(
     user=Depends(require_roles("admin", "super_admin"))
 ):
-
     products = db_execute(
         """
         SELECT id, name, category, color, price, description
-        FROM products ORDER BY id
+        FROM products
+        ORDER BY id
         """,
         fetch="all"
     )
 
     result = []
 
-    for p in products:
+    for product in products:
         result.append({
-            "id": p[0],
-            "name": p[1],
-            "category": p[2],
-            "color": p[3],
-            "price": float(p[4]),
-            "description": p[5]
+            "id": product[0],
+            "name": product[1],
+            "category": product[2],
+            "color": product[3],
+            "price": float(product[4]),
+            "description": product[5]
         })
 
     return result
 
 
 # Добавление товара
+
 @app.post("/admin/add-product")
 def add_product(
     name: str,
@@ -294,7 +321,6 @@ def add_product(
     description: str = "",
     user=Depends(require_roles("admin", "super_admin"))
 ):
-
     db_execute(
         """
         INSERT INTO products (name, category, description, price)
@@ -308,6 +334,7 @@ def add_product(
 
 
 # Изменение товара
+
 @app.put("/admin/edit-product/{product_id}")
 def edit_product(
     product_id: int,
@@ -317,12 +344,11 @@ def edit_product(
     color: str,
     user=Depends(require_roles("admin", "super_admin"))
 ):
-
     result = db_execute(
         """
         UPDATE products
-        SET name=%s, category=%s, description=%s, color=%s
-        WHERE id=%s
+        SET name = %s, category = %s, description = %s, color = %s
+        WHERE id = %s
         """,
         (name, category, description, color, product_id),
         fetch="rowcount",
@@ -336,12 +362,12 @@ def edit_product(
 
 
 # Удаление товара
+
 @app.delete("/admin/delete-product/{product_id}")
 def delete_product(
     product_id: int,
     user=Depends(require_roles("admin", "super_admin"))
 ):
-
     result = db_execute(
         "DELETE FROM products WHERE id = %s",
         (product_id,),
@@ -356,11 +382,11 @@ def delete_product(
 
 
 # Панель менеджера
+
 @app.get("/manager")
 def manager(
     user=Depends(require_roles("manager", "admin", "super_admin"))
 ):
-
     return {
         "message": "Панель менеджера",
         "user": user["name"],
@@ -373,42 +399,43 @@ def manager(
     }
 
 
-# Товары менеджера
+# Просмотр товаров менеджером
+
 @app.get("/manager/products")
 def manager_products(
     user=Depends(require_roles("manager", "admin", "super_admin"))
 ):
-
     products = db_execute(
         """
         SELECT id, name, color, price, available
-        FROM products ORDER BY id
+        FROM products
+        ORDER BY id
         """,
         fetch="all"
     )
 
     result = []
 
-    for p in products:
+    for product in products:
         result.append({
-            "id": p[0],
-            "name": p[1],
-            "color": p[2],
-            "price": float(p[3]),
-            "available": p[4]
+            "id": product[0],
+            "name": product[1],
+            "color": product[2],
+            "price": float(product[3]),
+            "available": product[4]
         })
 
     return result
 
 
-# Изменение цены
+# Изменение цены товара
+
 @app.put("/manager/change-price/{product_id}")
 def change_price(
     product_id: int,
     price: float,
     user=Depends(require_roles("manager", "admin", "super_admin"))
 ):
-
     if price < 0:
         raise HTTPException(400, "Цена не может быть отрицательной!")
 
@@ -425,14 +452,14 @@ def change_price(
     return {"message": "Цена изменена!"}
 
 
-# Изменение доступности
+# Изменение наличия товара
+
 @app.put("/manager/change-availability/{product_id}")
 def change_availability(
     product_id: int,
     available: bool,
     user=Depends(require_roles("manager", "admin", "super_admin"))
 ):
-
     result = db_execute(
         "UPDATE products SET available = %s WHERE id = %s",
         (available, product_id),
@@ -447,43 +474,44 @@ def change_availability(
 
 
 # Просмотр заказов
+
 @app.get("/manager/orders")
 def manager_orders(
     user=Depends(require_roles("manager", "admin", "super_admin"))
 ):
-
     orders = db_execute(
         """
         SELECT id, customer_name, phone, total_price, created_at, status
-        FROM orders ORDER BY created_at DESC
+        FROM orders
+        ORDER BY created_at DESC
         """,
         fetch="all"
     )
 
     result = []
 
-    for o in orders:
+    for order in orders:
         result.append({
-            "id": o[0],
-            "customer_name": o[1],
-            "phone": o[2],
-            "total_price": float(o[3]),
-            "created_at": str(o[4]),
-            "status": o[5]
+            "id": order[0],
+            "customer_name": order[1],
+            "phone": order[2],
+            "total_price": float(order[3]),
+            "created_at": str(order[4]),
+            "status": order[5]
         })
 
     return result
 
 
 # Изменение статуса заказа
+
 @app.put("/manager/change-order-status/{order_id}")
 def change_order_status(
     order_id: int,
     status: str,
     user=Depends(require_roles("manager", "admin", "super_admin"))
 ):
-
-    allowed = [
+    allowed_statuses = [
         "Новый",
         "В обработке",
         "В доставке",
@@ -491,7 +519,7 @@ def change_order_status(
         "Отменён"
     ]
 
-    if status not in allowed:
+    if status not in allowed_statuses:
         raise HTTPException(400, "Неправильный статус заказа!")
 
     result = db_execute(
@@ -507,10 +535,10 @@ def change_order_status(
     return {"message": "Статус заказа изменён!"}
 
 
-# Каталог цветов
+# Просмотр каталога цветов
+
 @app.get("/catalog")
 def catalog():
-
     products = db_execute(
         """
         SELECT id, name, color, price
@@ -523,24 +551,26 @@ def catalog():
 
     result = []
 
-    for p in products:
+    for product in products:
         result.append({
-            "id": p[0],
-            "name": p[1],
-            "color": p[2],
-            "price": float(p[3])
+            "id": product[0],
+            "name": product[1],
+            "color": product[2],
+            "price": float(product[3])
         })
 
     return result
 
 
-# Готовые букеты
+# Просмотр готовых букетов
+
 @app.get("/bouquets")
 def bouquets():
     return {"message": "Готовые букеты"}
 
 
-# Корзина
+# Просмотр корзины
+
 @app.get("/cart")
 def cart(user=Depends(get_current_user)):
     return {
