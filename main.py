@@ -535,16 +535,17 @@ def change_order_status(
     return {"message": "Статус заказа изменён!"}
 
 
+
+
 # Просмотр каталога цветов
 
 @app.get("/catalog")
 def catalog():
     products = db_execute(
         """
-        SELECT id, name, color, price
+        SELECT id, name, category, color, price, description
         FROM products
         WHERE available = TRUE
-        ORDER BY id
         """,
         fetch="all"
     )
@@ -555,13 +556,13 @@ def catalog():
         result.append({
             "id": product[0],
             "name": product[1],
-            "color": product[2],
-            "price": float(product[3])
+            "category": product[2],
+            "colors": product[3].split(", ") if product[3] else [],
+            "price": float(product[4]),
+            "description": product[5]
         })
 
     return result
-
-
 # Просмотр готовых букетов
 
 @app.get("/bouquets")
