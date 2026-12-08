@@ -1,5 +1,6 @@
 
 from fastapi import APIRouter, HTTPException, Depends
+from typing import Literal
 
 from common import db_execute, require_roles
 
@@ -9,13 +10,66 @@ router = APIRouter()
 
 # Главная страница администратора
 @router.get("/admin")
-def admin(user=Depends(require_roles("admin", "super_admin"))):
+def admin(user=Depends(require_roles("admin"))):
     return {"message": "Панель администратора"}
+
+
+# Просмотр пользователей
+@router.get("/admin/users")
+def users(user=Depends(require_roles("admin"))):
+
+    result = db_execute(
+        "SELECT id, name, login, role FROM users",
+        fetch="all"
+    )
+
+    return [
+        {
+            "id": item[0],
+            "name": item[1],
+            "login": item[2],
+            "role": item[3]
+        }
+        for item in result
+    ]
+
+
+# Изменение роли пользователя
+@router.put("/admin/change-role")
+def change_role(
+    login: str,
+    new_role: Literal["admin", "manager", "customer"],
+    user=Depends(require_roles("admin"))
+):
+
+    target = db_execute(
+        "SELECT id FROM users WHERE login = %s",
+        (login,),
+        fetch="one"
+    )
+
+    if target is None:
+        raise HTTPException(404, "Пользователь не найден!")
+
+    if login == user["login"]:
+        raise HTTPException(400, "Нельзя менять собственную роль!")
+
+    db_execute(
+        "UPDATE users SET role = %s WHERE login = %s",
+        (new_role, login),
+        commit=True
+    )
+
+    return {
+        "message": "Роль успешно изменена!",
+        "login": login,
+        "new_role": new_role
+    }
 
 
 # Просмотр товаров
 @router.get("/admin/products")
-def admin_products(user=Depends(require_roles("admin", "super_admin"))):
+def admin_products(user=Depends(require_roles("admin"))):
 
     products = db_execute(
         """
@@ -46,7 +100,7 @@ def add_product(
     color: str,
     price: float,
     description: str,
-    user=Depends(require_roles("admin", "super_admin"))
+    user=Depends(require_roles("admin"))
 ):
 
     db_execute(
@@ -70,7 +124,7 @@ def edit_product(
     color: str,
     price: float,
     description: str,
-    user=Depends(require_roles("admin", "super_admin"))
+    user=Depends(require_roles("admin"))
 ):
 
     product = db_execute(
@@ -100,7 +154,7 @@ def edit_product(
 @router.delete("/admin/delete-product/{product_id}")
 def delete_product(
     product_id: int,
-    user=Depends(require_roles("admin", "super_admin"))
+    user=Depends(require_roles("admin"))
 ):
 
     product = db_execute(

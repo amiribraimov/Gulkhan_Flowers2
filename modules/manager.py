@@ -47,6 +47,9 @@ def change_price(
     user=Depends(require_roles("manager"))
 ):
 
+    if new_price <= 0:
+        raise HTTPException(400, "Цена должна быть больше нуля!")
+
     product = db_execute(
         "SELECT id FROM products WHERE id = %s",
         (product_id,),
@@ -55,9 +58,6 @@ def change_price(
 
     if product is None:
         raise HTTPException(404, "Товар не найден!")
-
-    if new_price <= 0:
-        raise HTTPException(400, "Цена должна быть больше нуля!")
 
     db_execute(
         "UPDATE products SET price = %s WHERE id = %s",

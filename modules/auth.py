@@ -1,4 +1,3 @@
-
 import bcrypt
 import secrets
 
@@ -39,7 +38,10 @@ def register(name: str, login: str, password: str):
         commit=True
     )
 
-    return {"message": "Регистрация прошла успешно!", "role": "customer"}
+    return {
+        "message": "Регистрация прошла успешно!",
+        "role": "customer"
+    }
 
 
 # Вход в аккаунт
@@ -62,7 +64,6 @@ def login(login: str, password: str):
     active_users[token] = user[0]
 
     panels = {
-        "super_admin": "/super-admin/users",
         "admin": "/admin",
         "manager": "/manager",
         "customer": "/catalog"
@@ -81,6 +82,7 @@ def login(login: str, password: str):
 @router.post("/logout")
 def logout(user=Depends(get_current_user)):
     del active_users[user["token"]]
+
     return {"message": "Вы вышли из аккаунта!"}
 
 

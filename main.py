@@ -1,12 +1,11 @@
-
 from fastapi import FastAPI
 from common import db_execute
 
-from auth import router as auth_router
-from super_admin import router as super_admin_router
-from admin import router as admin_router
-from manager import router as manager_router
-from catalog import router as catalog_router
+from modules.auth import router as auth_router
+from modules.admin import router as admin_router
+from modules.manager import router as manager_router
+from modules.catalog import router as catalog_router
+from modules.bouquet_builder import router as bouquet_builder_router
 
 
 # Главное приложение
@@ -15,10 +14,10 @@ app = FastAPI(title="Gulkhan Flowers")
 
 # Подключение маршрутов
 app.include_router(auth_router)
-app.include_router(super_admin_router)
 app.include_router(admin_router)
 app.include_router(manager_router)
 app.include_router(catalog_router)
+app.include_router(bouquet_builder_router)
 
 
 # Главная страница
