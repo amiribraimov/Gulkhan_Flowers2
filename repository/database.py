@@ -9,7 +9,7 @@ def get_connection():
         host="localhost",
         database="gulkhan_flowers",
         user="postgres",
-        password="amirggg2",
+        password="YOUR_PASSWORD",
         port="5432"
     )
 

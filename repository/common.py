@@ -1,15 +1,19 @@
+
 from fastapi import HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
 from repository.database import get_connection
 
 
 # Проверка токена
 security = HTTPBearer(auto_error=False)
+
 active_users = {}
 
 
 # Работа с базой данных
 def db_execute(query, params=(), fetch=None, commit=False):
+
     connection = get_connection()
 
     try:
@@ -23,8 +27,10 @@ def db_execute(query, params=(), fetch=None, commit=False):
 
             if fetch == "one":
                 return cursor.fetchone()
+
             elif fetch == "all":
                 return cursor.fetchall()
+
             elif fetch == "rowcount":
                 return cursor.rowcount
 
@@ -39,6 +45,7 @@ def db_execute(query, params=(), fetch=None, commit=False):
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
+
     if credentials is None:
         raise HTTPException(401, "Сначала войдите в аккаунт!")
 
@@ -50,7 +57,11 @@ def get_current_user(
     user_id = active_users[token]
 
     user = db_execute(
-        "SELECT id, name, login, role FROM users WHERE id = %s",
+        """
+        SELECT id, name, login, role
+        FROM users
+        WHERE id = %s
+        """,
         (user_id,),
         fetch="one"
     )
@@ -72,6 +83,7 @@ def get_current_user(
 def require_roles(*roles):
 
     def check_role(user=Depends(get_current_user)):
+
         if user["role"] not in roles:
             raise HTTPException(403, "У вас нет доступа!")
 

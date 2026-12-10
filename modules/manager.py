@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, Depends
 from typing import Literal
 
-from common import db_execute, require_roles
+from repository.common import db_execute, require_roles
 
 
 router = APIRouter()
@@ -11,6 +11,7 @@ router = APIRouter()
 # Главная страница менеджера
 @router.get("/manager")
 def manager(user=Depends(require_roles("manager"))):
+
     return {"message": "Панель менеджера"}
 
 

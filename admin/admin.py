@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, Depends
 from typing import Literal
 
-from common import db_execute, require_roles
+from repository.common import db_execute, require_roles
 
 
 router = APIRouter()
@@ -11,6 +11,7 @@ router = APIRouter()
 # Главная страница администратора
 @router.get("/admin")
 def admin(user=Depends(require_roles("admin"))):
+
     return {"message": "Панель администратора"}
 
 
@@ -18,8 +19,11 @@ def admin(user=Depends(require_roles("admin"))):
 @router.get("/admin/users")
 def users(user=Depends(require_roles("admin"))):
 
-    result = db_execute(
-        "SELECT id, name, login, role FROM users",
+    users_list = db_execute(
+        """
+        SELECT id, name, login, role
+        FROM users
+        """,
         fetch="all"
     )
 
@@ -30,7 +34,7 @@ def users(user=Depends(require_roles("admin"))):
             "login": item[2],
             "role": item[3]
         }
-        for item in result
+        for item in users_list
     ]
 
 
@@ -55,16 +59,16 @@ def change_role(
         raise HTTPException(400, "Нельзя менять собственную роль!")
 
     db_execute(
-        "UPDATE users SET role = %s WHERE login = %s",
+        """
+        UPDATE users
+        SET role = %s
+        WHERE login = %s
+        """,
         (new_role, login),
         commit=True
     )
 
-    return {
-        "message": "Роль успешно изменена!",
-        "login": login,
-        "new_role": new_role
-    }
+    return {"message": "Роль успешно изменена!"}
 
 
 # Просмотр товаров
@@ -103,9 +107,13 @@ def add_product(
     user=Depends(require_roles("admin"))
 ):
 
+    if price <= 0:
+        raise HTTPException(400, "Цена должна быть больше нуля!")
+
     db_execute(
         """
-        INSERT INTO products (name, category, color, price, description)
+        INSERT INTO products
+        (name, category, color, price, description)
         VALUES (%s, %s, %s, %s, %s)
         """,
         (name, category, color, price, description),
@@ -127,6 +135,9 @@ def edit_product(
     user=Depends(require_roles("admin"))
 ):
 
+    if price <= 0:
+        raise HTTPException(400, "Цена должна быть больше нуля!")
+
     product = db_execute(
         "SELECT id FROM products WHERE id = %s",
         (product_id,),
@@ -139,8 +150,11 @@ def edit_product(
     db_execute(
         """
         UPDATE products
-        SET name = %s, category = %s, color = %s,
-            price = %s, description = %s
+        SET name = %s,
+            category = %s,
+            color = %s,
+            price = %s,
+            description = %s
         WHERE id = %s
         """,
         (name, category, color, price, description, product_id),

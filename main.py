@@ -1,8 +1,10 @@
+
 from fastapi import FastAPI
-from common import db_execute
+
+from repository.common import db_execute
 
 from modules.auth import router as auth_router
-from modules.admin import router as admin_router
+from admin.admin import router as admin_router
 from modules.manager import router as manager_router
 from modules.catalog import router as catalog_router
 from modules.bouquet_builder import router as bouquet_builder_router
@@ -23,12 +25,14 @@ app.include_router(bouquet_builder_router)
 # Главная страница
 @app.get("/")
 def home():
+
     return {"message": "Gulkhan Flowers работает!"}
 
 
 # Проверка базы данных
 @app.get("/test-db")
 def test_db():
+
     result = db_execute("SELECT 1", fetch="one")
 
     return {

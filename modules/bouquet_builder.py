@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, Depends
 from typing import Literal
 
-from common import db_execute, get_current_user
+from repository.common import db_execute, get_current_user
 
 
 router = APIRouter()

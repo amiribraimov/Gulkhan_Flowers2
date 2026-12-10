@@ -1,8 +1,14 @@
+
 import bcrypt
 import secrets
 
 from fastapi import APIRouter, HTTPException, Depends
-from common import db_execute, active_users, get_current_user
+
+from repository.common import (
+    db_execute,
+    active_users,
+    get_current_user
+)
 
 
 router = APIRouter()
@@ -38,18 +44,19 @@ def register(name: str, login: str, password: str):
         commit=True
     )
 
-    return {
-        "message": "Регистрация прошла успешно!",
-        "role": "customer"
-    }
+    return {"message": "Регистрация прошла успешно!"}
 
 
-# Вход в аккаунт
+# Вход
 @router.post("/login")
 def login(login: str, password: str):
 
     user = db_execute(
-        "SELECT id, name, password, role FROM users WHERE login = %s",
+        """
+        SELECT id, name, password, role
+        FROM users
+        WHERE login = %s
+        """,
         (login,),
         fetch="one"
     )
@@ -61,6 +68,7 @@ def login(login: str, password: str):
         raise HTTPException(401, "Неправильный логин или пароль!")
 
     token = secrets.token_hex(32)
+
     active_users[token] = user[0]
 
     panels = {
@@ -78,9 +86,10 @@ def login(login: str, password: str):
     }
 
 
-# Выход из аккаунта
+# Выход
 @router.post("/logout")
 def logout(user=Depends(get_current_user)):
+
     del active_users[user["token"]]
 
     return {"message": "Вы вышли из аккаунта!"}
@@ -89,6 +98,7 @@ def logout(user=Depends(get_current_user)):
 # Просмотр профиля
 @router.get("/profile")
 def profile(user=Depends(get_current_user)):
+
     return {
         "id": user["id"],
         "name": user["name"],
