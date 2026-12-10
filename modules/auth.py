@@ -1,4 +1,3 @@
-
 import bcrypt
 import secrets
 
@@ -10,14 +9,12 @@ from repository.common import (
     get_current_user
 )
 
-
 router = APIRouter()
 
 
 # Регистрация
 @router.post("/register")
 def register(name: str, login: str, password: str):
-
     if not name.strip() or not login.strip() or not password:
         raise HTTPException(400, "Заполните все поля!")
 
@@ -50,7 +47,6 @@ def register(name: str, login: str, password: str):
 # Вход
 @router.post("/login")
 def login(login: str, password: str):
-
     user = db_execute(
         """
         SELECT id, name, password, role
@@ -68,7 +64,6 @@ def login(login: str, password: str):
         raise HTTPException(401, "Неправильный логин или пароль!")
 
     token = secrets.token_hex(32)
-
     active_users[token] = user[0]
 
     panels = {
@@ -85,20 +80,16 @@ def login(login: str, password: str):
         "panel": panels.get(user[3], "/catalog")
     }
 
-
 # Выход
 @router.post("/logout")
 def logout(user=Depends(get_current_user)):
-
     del active_users[user["token"]]
-
     return {"message": "Вы вышли из аккаунта!"}
 
 
 # Просмотр профиля
 @router.get("/profile")
 def profile(user=Depends(get_current_user)):
-
     return {
         "id": user["id"],
         "name": user["name"],

@@ -1,24 +1,21 @@
-
-from fastapi import APIRouter, HTTPException, Depends
 from typing import Literal
 
-from repository.common import db_execute, require_roles
+from fastapi import APIRouter, HTTPException, Depends
 
+from repository.common import db_execute, require_roles
 
 router = APIRouter()
 
 
 # Главная страница менеджера
 @router.get("/manager")
-def manager(user=Depends(require_roles("manager"))):
+def manager_panel(user=Depends(require_roles("manager"))):
+    return {"message": "Панель менеджера", "user": user["name"]}
 
-    return {"message": "Панель менеджера"}
 
-
-# Просмотр товаров
+# Список товаров
 @router.get("/manager/products")
-def manager_products(user=Depends(require_roles("manager"))):
-
+def get_products(user=Depends(require_roles("manager"))):
     products = db_execute(
         """
         SELECT id, name, category, color, price, available
@@ -44,11 +41,10 @@ def manager_products(user=Depends(require_roles("manager"))):
 @router.put("/manager/change-price/{product_id}")
 def change_price(
     product_id: int,
-    new_price: float,
+    price: float,
     user=Depends(require_roles("manager"))
 ):
-
-    if new_price <= 0:
+    if price <= 0:
         raise HTTPException(400, "Цена должна быть больше нуля!")
 
     product = db_execute(
@@ -62,21 +58,20 @@ def change_price(
 
     db_execute(
         "UPDATE products SET price = %s WHERE id = %s",
-        (new_price, product_id),
+        (price, product_id),
         commit=True
     )
 
     return {"message": "Цена изменена!"}
 
 
-# Изменение доступности товара
+# Изменение наличия товара
 @router.put("/manager/change-availability/{product_id}")
 def change_availability(
     product_id: int,
     available: bool,
     user=Depends(require_roles("manager"))
 ):
-
     product = db_execute(
         "SELECT id FROM products WHERE id = %s",
         (product_id,),
@@ -92,13 +87,12 @@ def change_availability(
         commit=True
     )
 
-    return {"message": "Доступность товара изменена!"}
+    return {"message": "Наличие товара изменено!"}
 
 
-# Просмотр заказов
+# Список заказов
 @router.get("/manager/orders")
-def manager_orders(user=Depends(require_roles("manager"))):
-
+def get_orders(user=Depends(require_roles("manager"))):
     orders = db_execute(
         """
         SELECT id, customer_name, phone, total_price, created_at, status
@@ -124,7 +118,7 @@ def manager_orders(user=Depends(require_roles("manager"))):
 @router.put("/manager/change-order-status/{order_id}")
 def change_order_status(
     order_id: int,
-    new_status: Literal[
+    status: Literal[
         "Новый",
         "В обработке",
         "В доставке",
@@ -133,7 +127,6 @@ def change_order_status(
     ],
     user=Depends(require_roles("manager"))
 ):
-
     order = db_execute(
         "SELECT id FROM orders WHERE id = %s",
         (order_id,),
@@ -145,7 +138,7 @@ def change_order_status(
 
     db_execute(
         "UPDATE orders SET status = %s WHERE id = %s",
-        (new_status, order_id),
+        (status, order_id),
         commit=True
     )
 

@@ -1,29 +1,23 @@
-
-from fastapi import APIRouter, HTTPException, Depends
 from typing import Literal
 
-from repository.common import db_execute, require_roles
+from fastapi import APIRouter, HTTPException, Depends
 
+from repository.common import db_execute, require_roles
 
 router = APIRouter()
 
 
 # Главная страница администратора
 @router.get("/admin")
-def admin(user=Depends(require_roles("admin"))):
+def admin_panel(user=Depends(require_roles("admin"))):
+    return {"message": "Панель администратора", "user": user["name"]}
 
-    return {"message": "Панель администратора"}
 
-
-# Просмотр пользователей
+# Список пользователей
 @router.get("/admin/users")
-def users(user=Depends(require_roles("admin"))):
-
-    users_list = db_execute(
-        """
-        SELECT id, name, login, role
-        FROM users
-        """,
+def get_users(user=Depends(require_roles("admin"))):
+    users = db_execute(
+        "SELECT id, name, login, role FROM users",
         fetch="all"
     )
 
@@ -34,7 +28,7 @@ def users(user=Depends(require_roles("admin"))):
             "login": item[2],
             "role": item[3]
         }
-        for item in users_list
+        for item in users
     ]
 
 
@@ -42,10 +36,9 @@ def users(user=Depends(require_roles("admin"))):
 @router.put("/admin/change-role")
 def change_role(
     login: str,
-    new_role: Literal["admin", "manager", "customer"],
+    role: Literal["admin", "manager", "customer"],
     user=Depends(require_roles("admin"))
 ):
-
     target = db_execute(
         "SELECT id FROM users WHERE login = %s",
         (login,),
@@ -55,26 +48,21 @@ def change_role(
     if target is None:
         raise HTTPException(404, "Пользователь не найден!")
 
-    if login == user["login"]:
-        raise HTTPException(400, "Нельзя менять собственную роль!")
+    if target[0] == user["id"]:
+        raise HTTPException(400, "Нельзя изменить собственную роль!")
 
     db_execute(
-        """
-        UPDATE users
-        SET role = %s
-        WHERE login = %s
-        """,
-        (new_role, login),
+        "UPDATE users SET role = %s WHERE login = %s",
+        (role, login),
         commit=True
     )
 
-    return {"message": "Роль успешно изменена!"}
+    return {"message": "Роль пользователя изменена!"}
 
 
-# Просмотр товаров
+# Список товаров
 @router.get("/admin/products")
-def admin_products(user=Depends(require_roles("admin"))):
-
+def get_products(user=Depends(require_roles("admin"))):
     products = db_execute(
         """
         SELECT id, name, category, color, price, description
@@ -106,14 +94,12 @@ def add_product(
     description: str,
     user=Depends(require_roles("admin"))
 ):
-
     if price <= 0:
         raise HTTPException(400, "Цена должна быть больше нуля!")
 
     db_execute(
         """
-        INSERT INTO products
-        (name, category, color, price, description)
+        INSERT INTO products (name, category, color, price, description)
         VALUES (%s, %s, %s, %s, %s)
         """,
         (name, category, color, price, description),
@@ -123,7 +109,7 @@ def add_product(
     return {"message": "Товар добавлен!"}
 
 
-# Редактирование товара
+# Изменение товара
 @router.put("/admin/edit-product/{product_id}")
 def edit_product(
     product_id: int,
@@ -134,7 +120,6 @@ def edit_product(
     description: str,
     user=Depends(require_roles("admin"))
 ):
-
     if price <= 0:
         raise HTTPException(400, "Цена должна быть больше нуля!")
 
@@ -150,18 +135,15 @@ def edit_product(
     db_execute(
         """
         UPDATE products
-        SET name = %s,
-            category = %s,
-            color = %s,
-            price = %s,
-            description = %s
+        SET name = %s, category = %s, color = %s,
+            price = %s, description = %s
         WHERE id = %s
         """,
         (name, category, color, price, description, product_id),
         commit=True
     )
 
-    return {"message": "Товар обновлён!"}
+    return {"message": "Товар изменён!"}
 
 
 # Удаление товара
@@ -170,7 +152,6 @@ def delete_product(
     product_id: int,
     user=Depends(require_roles("admin"))
 ):
-
     product = db_execute(
         "SELECT id FROM products WHERE id = %s",
         (product_id,),

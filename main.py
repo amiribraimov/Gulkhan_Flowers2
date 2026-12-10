@@ -1,4 +1,3 @@
-
 from fastapi import FastAPI
 
 from repository.common import db_execute
@@ -9,10 +8,7 @@ from modules.manager import router as manager_router
 from modules.catalog import router as catalog_router
 from modules.bouquet_builder import router as bouquet_builder_router
 
-
-# Главное приложение
 app = FastAPI(title="Gulkhan Flowers")
-
 
 # Подключение маршрутов
 app.include_router(auth_router)
@@ -25,14 +21,12 @@ app.include_router(bouquet_builder_router)
 # Главная страница
 @app.get("/")
 def home():
-
     return {"message": "Gulkhan Flowers работает!"}
 
 
-# Проверка базы данных
+# Проверка подключения к базе данных
 @app.get("/test-db")
 def test_db():
-
     result = db_execute("SELECT 1", fetch="one")
 
     return {
