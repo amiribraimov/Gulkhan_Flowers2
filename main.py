@@ -7,6 +7,7 @@ from admin.admin import router as admin_router
 from modules.manager import router as manager_router
 from modules.catalog import router as catalog_router
 from modules.bouquet_builder import router as bouquet_builder_router
+from modules.cart import router as cart_router
 
 app = FastAPI(title="Gulkhan Flowers")
 
@@ -16,7 +17,7 @@ app.include_router(admin_router)
 app.include_router(manager_router)
 app.include_router(catalog_router)
 app.include_router(bouquet_builder_router)
-
+app.include_router(cart_router)
 
 # Главная страница
 @app.get("/")
