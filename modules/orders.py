@@ -1,11 +1,14 @@
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request, Form
+from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from repository.common import db_execute, get_current_user
 from repository.database import get_connection
 
 router = APIRouter()
+templates = Jinja2Templates(directory="templates")
 
 
 # Данные для оформления заказа
@@ -214,7 +217,7 @@ def get_my_orders(user=Depends(get_current_user)):
     ]
 
 
-# Просмотр подробностей заказа
+# Подробности заказа
 @router.get("/orders/{order_id}")
 def get_order_details(
     order_id: int,
@@ -249,7 +252,6 @@ def get_order_details(
     bouquet_details = []
 
     for bouquet in bouquets:
-
         flowers = db_execute("""
             SELECT flower_name, color, quantity, price
             FROM bouquet_items
@@ -288,3 +290,32 @@ def get_order_details(
         ],
         "bouquets": bouquet_details
     }
+
+
+# Оформление заказа через HTML
+@router.post("/orders/create-page")
+def create_order_page(
+    phone: str = Form(...),
+    user=Depends(get_current_user)
+):
+    create_order(OrderData(phone=phone), user)
+
+    return RedirectResponse(
+        "/orders-page",
+        status_code=303
+    )
+
+
+# Страница своих заказов
+@router.get("/orders-page")
+def orders_page(
+    request: Request,
+    user=Depends(get_current_user)
+):
+    orders = get_my_orders(user)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="orders.html",
+        context={"orders": orders}
+    )

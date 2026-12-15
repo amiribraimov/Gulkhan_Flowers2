@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конструктор букетов | Gulkhan Flowers</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="header">
+    <div class="logo">Gulkhan Flowers</div>
+
+    <nav>
+        <a href="/">Главная</a>
+        <a href="/catalog">Каталог</a>
+        <a href="/bouquet-builder">Конструктор</a>
+        <a href="/bouquet-builder/my">Мои букеты</a>
+    </nav>
+</header>
+
+<main class="builder">
+
+    <h1>Конструктор букетов</h1>
+    <p>Создайте свой собственный букет</p>
+
+    <section class="builder-card">
+
+        <h2>1. Выберите цветок</h2>
+
+        <form action="/bouquet-builder" method="get">
+
+            <select name="flower" required>
+                <option value="">Выберите цветок</option>
+
+                {% for product in products %}
+                <option value="{{ product.name }}"
+                    {% if selected_flower and selected_flower.id == product.id %}
+                        selected
+                    {% endif %}>
+                    {{ product.name }} - {{ product.price }} ₸
+                </option>
+                {% endfor %}
+
+            </select>
+
+            <button type="submit">Выбрать цветок</button>
+
+        </form>
+
+        {% if selected_flower %}
+
+        <h2>2. Выберите оттенок и количество</h2>
+
+        <form action="/bouquet-builder/add" method="post">
+
+            <input type="hidden"
+                   name="product_id"
+                   value="{{ selected_flower.id }}">
+
+            <label>Цвет:</label>
+
+            <select name="color" required>
+                {% for color in selected_flower.colors %}
+                <option value="{{ color }}">
+                    {{ color }}
+                </option>
+                {% endfor %}
+            </select>
+
+            <label>Количество:</label>
+
+            <input type="number"
+                   name="quantity"
+                   min="1"
+                   value="1"
+                   required>
+
+            <p>Цена за цветок: {{ selected_flower.price }} ₸</p>
+
+            <button type="submit">Добавить в букет</button>
+
+        </form>
+
+        {% endif %}
+
+    </section>
+
+    <section class="builder-card">
+
+        <h2>3. Ваш букет</h2>
+
+        {% if items %}
+
+            {% for item in items %}
+
+            <div class="bouquet-item">
+
+                <h3>{{ item.flower }}</h3>
+
+                <p>Цвет: {{ item.color }}</p>
+                <p>Количество: {{ item.quantity }}</p>
+                <p>Цена: {{ item.price }} ₸</p>
+                <p>Сумма: {{ item.total_price }} ₸</p>
+
+                <form action="/bouquet-builder/remove/{{ item.id }}"
+                      method="post">
+
+                    <button type="submit">Удалить</button>
+
+                </form>
+
+            </div>
+
+            {% endfor %}
+
+            <h2>Итого: {{ total_price }} ₸</h2>
+
+            <form action="/bouquet-builder/save" method="post">
+                <button type="submit">Сохранить букет</button>
+            </form>
+
+            <form action="/bouquet-builder/clear" method="post">
+                <button type="submit">Очистить букет</button>
+            </form>
+
+        {% else %}
+
+            <p>Пока букет пустой. Добавьте цветы выше.</p>
+
+        {% endif %}
+
+    </section>
+
+</main>
+
+<footer>
+    <p>© 2026 Gulkhan Flowers</p>
+</footer>
+
+</body>
+</html>

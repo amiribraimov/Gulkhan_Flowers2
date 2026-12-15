@@ -10,49 +10,91 @@
 <body>
 
     <header>
-        <h1>Gulkhan Flowers</h1>
-        <nav>
-            <a href="/">Главная</a>
-            <a href="#catalog">Каталог</a>
-            <a href="#about">О магазине</a>
-        </nav>
+        <div class="container header-content">
+            <h1 class="logo">Gulkhan Flowers</h1>
+
+            <nav>
+                <a href="/">Главная</a>
+                <a href="/catalog">Каталог</a>
+                <a href="/bouquet-builder">Конструктор</a>
+                <a href="/cart">Корзина</a>
+                <a href="/login">Войти</a>
+            </nav>
+        </div>
     </header>
 
     <main>
-        <section class="welcome">
-            <h2>Цветы для особенных моментов</h2>
-            <p>Создавайте красивые моменты вместе с Gulkhan Flowers</p>
-        </section>
+        <section class="hero">
+            <div class="container hero-content">
+                <div class="hero-text">
+                    <p class="subtitle">ЦВЕТЫ ДЛЯ ОСОБЕННЫХ МОМЕНТОВ</p>
 
-        <section id="catalog">
-            <h2>Наш каталог</h2>
+                    <h2>
+                        Дарите эмоции<br>
+                        вместе с Gulkhan
+                    </h2>
 
-            <div class="products">
-                <div class="product">
-                    <h3>Розы</h3>
-                    <p>От 1200 ₸</p>
+                    <p class="description">
+                        Создавайте красивые букеты и радуйте
+                        близких свежими цветами.
+                    </p>
+
+                    <a href="/catalog" class="main-button">
+                        Перейти в каталог
+                    </a>
                 </div>
 
-                <div class="product">
-                    <h3>Тюльпаны</h3>
-                    <p>От 900 ₸</p>
-                </div>
-
-                <div class="product">
-                    <h3>Пионы</h3>
-                    <p>От 2000 ₸</p>
+                <div class="hero-image">
+                    <img
+                        src="https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=900"
+                        alt="Красивый букет цветов"
+                    >
                 </div>
             </div>
         </section>
 
-        <section id="about">
-            <h2>О магазине</h2>
-            <p>Gulkhan Flowers — интернет-магазин цветов и букетов.</p>
+        <section class="advantages">
+            <div class="container advantage-list">
+
+                <div class="advantage">
+                    <h3>Свежие цветы</h3>
+                    <p>Только качественные цветы</p>
+                </div>
+
+                <div class="advantage">
+                    <h3>Сборка букетов</h3>
+                    <p>Создавайте собственные букеты</p>
+                </div>
+
+                <div class="advantage">
+                    <h3>Удобный заказ</h3>
+                    <p>Оформляйте заказ онлайн</p>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="builder">
+            <div class="container builder-content">
+                <div>
+                    <p class="subtitle">ВАША ИДЕЯ</p>
+                    <h2>Создайте свой букет</h2>
+                    <p>
+                        Выбирайте цветы, оттенки и количество.
+                        Создайте букет, который будет отражать
+                        ваши чувства.
+                    </p>
+
+                    <a href="/bouquet-builder" class="main-button">
+                        Создать букет
+                    </a>
+                </div>
+            </div>
         </section>
     </main>
 
     <footer>
-        <p>Gulkhan Flowers © 2026</p>
+        <p>© 2026 Gulkhan Flowers. Все права защищены.</p>
     </footer>
 
 </body>

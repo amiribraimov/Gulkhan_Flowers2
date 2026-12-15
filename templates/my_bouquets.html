@@ -1,0 +1,73 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои букеты | Gulkhan Flowers</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="header">
+    <div class="logo">Gulkhan Flowers</div>
+
+    <nav>
+        <a href="/">Главная</a>
+        <a href="/catalog">Каталог</a>
+        <a href="/bouquet-builder">Конструктор</a>
+        <a href="/bouquet-builder/my">Мои букеты</a>
+    </nav>
+</header>
+
+<main class="builder">
+
+    <h1>Мои букеты</h1>
+    <p>Здесь находятся ваши сохранённые букеты</p>
+
+    {% for bouquet in bouquets %}
+
+    <section class="builder-card">
+
+        <h2>Букет №{{ bouquet.bouquet_id }}</h2>
+
+        <p>Дата создания: {{ bouquet.created_at }}</p>
+
+        <h3>Состав букета:</h3>
+
+        {% for flower in bouquet.flowers %}
+
+        <div class="bouquet-item">
+
+            <h3>{{ flower.flower }}</h3>
+
+            <p>Цвет: {{ flower.color }}</p>
+            <p>Количество: {{ flower.quantity }}</p>
+            <p>Цена за цветок: {{ flower.price }} ₸</p>
+            <p>Стоимость: {{ flower.price * flower.quantity }} ₸</p>
+
+        </div>
+
+        {% endfor %}
+
+        <h2>Общая стоимость: {{ bouquet.total_price }} ₸</h2>
+
+    </section>
+
+    {% else %}
+
+    <p>У вас пока нет сохранённых букетов.</p>
+
+    {% endfor %}
+
+    <a href="/bouquet-builder">Создать новый букет</a>
+
+</main>
+
+<footer>
+    <p>© 2026 Gulkhan Flowers</p>
+</footer>
+
+</body>
+</html>
+

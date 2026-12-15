@@ -1,19 +1,16 @@
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request, Form
+from fastapi.templating import Jinja2Templates
+from fastapi.responses import RedirectResponse
 
 from repository.common import db_execute, get_current_user
 
 router = APIRouter()
+templates = Jinja2Templates(directory="templates")
 
 
 # Добавление цветка в корзину
-@router.post("/cart/add")
-def add_to_cart(
-    product_id: int,
-    color: str,
-    quantity: int,
-    user=Depends(get_current_user)
-):
+def add_product_to_cart(product_id, color, quantity, user_id):
     if quantity <= 0:
         raise HTTPException(400, "Количество должно быть больше нуля!")
 
@@ -44,20 +41,18 @@ def add_to_cart(
         FROM cart_items
         WHERE user_id = %s AND product_id = %s AND color = %s
         """,
-        (user["id"], product_id, color),
+        (user_id, product_id, color),
         fetch="one"
     )
 
     if cart_item:
-        new_quantity = cart_item[1] + quantity
-
         db_execute(
             """
             UPDATE cart_items
             SET quantity = %s
             WHERE id = %s
             """,
-            (new_quantity, cart_item[0]),
+            (cart_item[1] + quantity, cart_item[0]),
             commit=True
         )
     else:
@@ -66,22 +61,15 @@ def add_to_cart(
             INSERT INTO cart_items (user_id, product_id, color, quantity)
             VALUES (%s, %s, %s, %s)
             """,
-            (user["id"], product_id, color, quantity),
+            (user_id, product_id, color, quantity),
             commit=True
         )
 
-    return {
-        "message": "Цветок добавлен в корзину!",
-        "flower": product[1],
-        "color": color,
-        "quantity": quantity,
-        "price": float(product[3])
-    }
+    return product
 
 
-# Просмотр корзины
-@router.get("/cart")
-def get_cart(user=Depends(get_current_user)):
+# Получение товаров корзины
+def get_cart_items(user_id):
     items = db_execute(
         """
         SELECT
@@ -95,7 +83,7 @@ def get_cart(user=Depends(get_current_user)):
         WHERE cart_items.user_id = %s
         ORDER BY cart_items.id
         """,
-        (user["id"],),
+        (user_id,),
         fetch="all"
     )
 
@@ -116,13 +104,72 @@ def get_cart(user=Depends(get_current_user)):
             "total_price": item_total
         })
 
+    return cart, total_price
+
+
+# Добавление через API
+@router.post("/cart/add")
+def add_to_cart(
+    product_id: int,
+    color: str,
+    quantity: int,
+    user=Depends(get_current_user)
+):
+    product = add_product_to_cart(
+        product_id, color, quantity, user["id"]
+    )
+
+    return {
+        "message": "Цветок добавлен в корзину!",
+        "flower": product[1],
+        "color": color,
+        "quantity": quantity,
+        "price": float(product[3])
+    }
+
+
+# Просмотр корзины через API
+@router.get("/cart")
+def get_cart(user=Depends(get_current_user)):
+    cart, total_price = get_cart_items(user["id"])
+
     return {
         "items": cart,
         "total_price": total_price
     }
 
 
-# Изменение количества
+# HTML-страница корзины
+@router.get("/cart-page")
+def cart_page(request: Request, user=Depends(get_current_user)):
+    cart, total_price = get_cart_items(user["id"])
+
+    return templates.TemplateResponse(
+        request=request,
+        name="cart.html",
+        context={
+            "items": cart,
+            "total_price": total_price
+        }
+    )
+
+
+# Добавление через HTML
+@router.post("/cart-page/add")
+def add_to_cart_page(
+    product_id: int = Form(...),
+    color: str = Form(...),
+    quantity: int = Form(...),
+    user=Depends(get_current_user)
+):
+    add_product_to_cart(
+        product_id, color, quantity, user["id"]
+    )
+
+    return RedirectResponse("/cart-page", status_code=303)
+
+
+# Изменение количества через API
 @router.put("/cart/{cart_item_id}")
 def change_quantity(
     cart_item_id: int,
@@ -139,7 +186,8 @@ def change_quantity(
         WHERE id = %s AND user_id = %s
         """,
         (quantity, cart_item_id, user["id"]),
-        commit=True
+        commit=True,
+        fetch="rowcount"
     )
 
     if result == 0:
@@ -148,7 +196,34 @@ def change_quantity(
     return {"message": "Количество изменено!"}
 
 
-# Удаление из корзины
+# Изменение количества через HTML
+@router.post("/cart-page/change/{cart_item_id}")
+def change_quantity_page(
+    cart_item_id: int,
+    quantity: int = Form(...),
+    user=Depends(get_current_user)
+):
+    if quantity <= 0:
+        raise HTTPException(400, "Количество должно быть больше нуля!")
+
+    result = db_execute(
+        """
+        UPDATE cart_items
+        SET quantity = %s
+        WHERE id = %s AND user_id = %s
+        """,
+        (quantity, cart_item_id, user["id"]),
+        commit=True,
+        fetch="rowcount"
+    )
+
+    if result == 0:
+        raise HTTPException(404, "Товар в корзине не найден!")
+
+    return RedirectResponse("/cart-page", status_code=303)
+
+
+# Удаление через API
 @router.delete("/cart/{cart_item_id}")
 def delete_from_cart(
     cart_item_id: int,
@@ -160,10 +235,29 @@ def delete_from_cart(
         WHERE id = %s AND user_id = %s
         """,
         (cart_item_id, user["id"]),
-        commit=True
+        commit=True,
+        fetch="rowcount"
     )
 
     if result == 0:
         raise HTTPException(404, "Товар в корзине не найден!")
 
     return {"message": "Товар удалён из корзины!"}
+
+
+# Удаление через HTML
+@router.post("/cart-page/delete/{cart_item_id}")
+def delete_from_cart_page(
+    cart_item_id: int,
+    user=Depends(get_current_user)
+):
+    db_execute(
+        """
+        DELETE FROM cart_items
+        WHERE id = %s AND user_id = %s
+        """,
+        (cart_item_id, user["id"]),
+        commit=True
+    )
+
+    return RedirectResponse("/cart-page", status_code=303)

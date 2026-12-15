@@ -1,4 +1,7 @@
-from fastapi import FastAPI
+
+from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 
 from repository.common import db_execute
 
@@ -12,6 +15,13 @@ from modules.orders import router as orders_router
 
 app = FastAPI(title="Gulkhan Flowers")
 
+# Подключение CSS
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+# Подключение HTML
+templates = Jinja2Templates(directory="templates")
+
+
 # Подключение маршрутов
 app.include_router(auth_router)
 app.include_router(admin_router)
@@ -21,13 +31,18 @@ app.include_router(bouquet_builder_router)
 app.include_router(cart_router)
 app.include_router(orders_router)
 
+
 # Главная страница
 @app.get("/")
-def home():
-    return {"message": "Gulkhan Flowers работает!"}
+def home(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={}
+    )
 
 
-# Проверка подключения к базе данных
+# Проверка базы данных
 @app.get("/test-db")
 def test_db():
     result = db_execute("SELECT 1", fetch="one")

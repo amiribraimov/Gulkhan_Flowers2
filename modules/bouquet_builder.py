@@ -1,37 +1,32 @@
 
-from typing import Literal
-
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request, Form
+from fastapi.templating import Jinja2Templates
+from fastapi.responses import RedirectResponse
 
 from repository.common import db_execute, get_current_user
 from repository.database import get_connection
 
 router = APIRouter()
 
-FlowerName = Literal[
-    "Роза",
-    "Тюльпан",
-    "Гортензия",
-    "Пион",
-    "Лилия",
-    "Хризантема"
-]
+templates = Jinja2Templates(directory="templates")
 
 
-# Получение списка цветов
-@router.get("/bouquet-builder")
-def get_flowers(user=Depends(get_current_user)):
+# Получение доступных цветов
+def get_products():
     products = db_execute(
         """
         SELECT id, name, color, price
         FROM products
         WHERE available = TRUE
+        ORDER BY name
         """,
         fetch="all"
     )
 
-    return [
-        {
+    result = []
+
+    for item in products:
+        result.append({
             "id": item[0],
             "name": item[1],
             "colors": [
@@ -39,47 +34,76 @@ def get_flowers(user=Depends(get_current_user)):
                 for color in item[2].split(",")
             ] if item[2] else [],
             "price": float(item[3])
-        }
-        for item in products
-    ]
+        })
+
+    return result
 
 
-# Получение цветов выбранного цветка
-@router.get("/bouquet-builder/colors")
-def get_flower_colors(
-    flower: FlowerName,
+# Страница конструктора
+@router.get("/bouquet-builder")
+def get_flowers(
+    request: Request,
+    flower: str = None,
     user=Depends(get_current_user)
 ):
-    product = db_execute(
+    products = get_products()
+
+    selected_flower = None
+
+    if flower:
+        for product in products:
+            if product["name"] == flower:
+                selected_flower = product
+                break
+
+    cart = db_execute(
         """
-        SELECT color
-        FROM products
-        WHERE name = %s AND available = TRUE
+        SELECT bouquet_cart.id, products.name,
+               bouquet_cart.color, bouquet_cart.quantity,
+               products.price
+        FROM bouquet_cart
+        JOIN products ON products.id = bouquet_cart.product_id
+        WHERE bouquet_cart.user_id = %s
+        ORDER BY bouquet_cart.id
         """,
-        (flower,),
-        fetch="one"
+        (user["id"],),
+        fetch="all"
     )
 
-    if product is None:
-        raise HTTPException(404, "Цветок не найден!")
+    items = []
+    total_price = 0
 
-    colors = [
-        color.strip()
-        for color in product[0].split(",")
-    ] if product[0] else []
+    for item in cart:
+        item_total = float(item[4]) * item[3]
+        total_price += item_total
 
-    return {
-        "flower": flower,
-        "colors": colors
-    }
+        items.append({
+            "id": item[0],
+            "flower": item[1],
+            "color": item[2],
+            "quantity": item[3],
+            "price": float(item[4]),
+            "total_price": item_total
+        })
+
+    return templates.TemplateResponse(
+        request=request,
+        name="bouquet_builder.html",
+        context={
+            "products": products,
+            "selected_flower": selected_flower,
+            "items": items,
+            "total_price": total_price
+        }
+    )
 
 
-# Добавление цветка в букет
+# Добавление цветка во временный список
 @router.post("/bouquet-builder/add")
 def add_flower(
-    flower: FlowerName,
-    color: str,
-    quantity: int,
+    product_id: int = Form(...),
+    color: str = Form(...),
+    quantity: int = Form(...),
     user=Depends(get_current_user)
 ):
     if quantity <= 0:
@@ -87,11 +111,11 @@ def add_flower(
 
     product = db_execute(
         """
-        SELECT id, name, color, price
+        SELECT id, color
         FROM products
-        WHERE name = %s AND available = TRUE
+        WHERE id = %s AND available = TRUE
         """,
-        (flower,),
+        (product_id,),
         fetch="one"
     )
 
@@ -100,84 +124,129 @@ def add_flower(
 
     colors = [
         item.strip()
-        for item in product[2].split(",")
-    ] if product[2] else []
+        for item in product[1].split(",")
+    ] if product[1] else []
 
     if color not in colors:
         raise HTTPException(400, "Такого цвета нет в наличии!")
 
-    price = float(product[3])
-    total_price = price * quantity
+    existing = db_execute(
+        """
+        SELECT id, quantity
+        FROM bouquet_cart
+        WHERE user_id = %s AND product_id = %s AND color = %s
+        """,
+        (user["id"], product_id, color),
+        fetch="one"
+    )
 
-    return {
-        "flower": product[1],
-        "color": color,
-        "quantity": quantity,
-        "price": price,
-        "total_price": total_price
-    }
+    if existing:
+        db_execute(
+            """
+            UPDATE bouquet_cart
+            SET quantity = quantity + %s
+            WHERE id = %s
+            """,
+            (quantity, existing[0]),
+            commit=True
+        )
+    else:
+        db_execute(
+            """
+            INSERT INTO bouquet_cart
+            (user_id, product_id, color, quantity)
+            VALUES (%s, %s, %s, %s)
+            """,
+            (user["id"], product_id, color, quantity),
+            commit=True
+        )
+
+    return RedirectResponse(
+        url="/bouquet-builder",
+        status_code=303
+    )
+
+
+# Удаление цветка из конструктора
+@router.post("/bouquet-builder/remove/{item_id}")
+def remove_flower(
+    item_id: int,
+    user=Depends(get_current_user)
+):
+    db_execute(
+        """
+        DELETE FROM bouquet_cart
+        WHERE id = %s AND user_id = %s
+        """,
+        (item_id, user["id"]),
+        commit=True
+    )
+
+    return RedirectResponse(
+        url="/bouquet-builder",
+        status_code=303
+    )
+
+
+# Очистка конструктора
+@router.post("/bouquet-builder/clear")
+def clear_bouquet(user=Depends(get_current_user)):
+    db_execute(
+        """
+        DELETE FROM bouquet_cart
+        WHERE user_id = %s
+        """,
+        (user["id"],),
+        commit=True
+    )
+
+    return RedirectResponse(
+        url="/bouquet-builder",
+        status_code=303
+    )
 
 
 # Сохранение готового букета
 @router.post("/bouquet-builder/save")
-def save_bouquet(
-    items: list[dict],
-    user=Depends(get_current_user)
-):
-    if not items:
-        raise HTTPException(400, "Букет пустой!")
-
+def save_bouquet(user=Depends(get_current_user)):
     connection = get_connection()
 
     try:
         cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            SELECT bouquet_cart.product_id,
+                   products.name,
+                   bouquet_cart.color,
+                   bouquet_cart.quantity,
+                   products.price,
+                   products.color
+            FROM bouquet_cart
+            JOIN products ON products.id = bouquet_cart.product_id
+            WHERE bouquet_cart.user_id = %s
+              AND products.available = TRUE
+            """,
+            (user["id"],)
+        )
+
+        items = cursor.fetchall()
+
+        if not items:
+            raise HTTPException(400, "Букет пустой!")
+
         total_price = 0
-        bouquet_items = []
 
         for item in items:
-            product_id = item.get("product_id")
-            color = item.get("color")
-            quantity = item.get("quantity")
-
-            if not isinstance(product_id, int) or isinstance(product_id, bool):
-                raise HTTPException(400, "Неверный ID цветка!")
-
-            if not isinstance(color, str) or not color.strip():
-                raise HTTPException(400, "Укажите цвет цветка!")
-
-            if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
-                raise HTTPException(400, "Количество должно быть больше нуля!")
-
-            product = db_execute(
-                """
-                SELECT id, name, color, price
-                FROM products
-                WHERE id = %s AND available = TRUE
-                """,
-                (product_id,),
-                fetch="one"
-            )
-
-            if product is None:
-                raise HTTPException(404, "Цветок не найден!")
-
             colors = [
-                item_color.strip()
-                for item_color in product[2].split(",")
-            ] if product[2] else []
+                color.strip()
+                for color in item[5].split(",")
+            ] if item[5] else []
 
-            if color not in colors:
-                raise HTTPException(400, "Такого цвета нет в наличии!")
+            if item[2] not in colors or item[3] <= 0:
+                raise HTTPException(400, "Проверьте состав букета!")
 
-            price = float(product[3])
-            total_price += price * quantity
-
-            bouquet_items.append((
-                product[1],
-                color,
-                quantity,
-                price
-            ))
+            total_price += float(item[4]) * item[3]
 
         cursor.execute(
             """
@@ -190,23 +259,36 @@ def save_bouquet(
 
         bouquet_id = cursor.fetchone()[0]
 
-        for item in bouquet_items:
+        for item in items:
             cursor.execute(
                 """
                 INSERT INTO bouquet_items
                 (flower_name, color, quantity, price, bouquet_id)
                 VALUES (%s, %s, %s, %s, %s)
                 """,
-                (*item, bouquet_id)
+                (
+                    item[1],
+                    item[2],
+                    item[3],
+                    item[4],
+                    bouquet_id
+                )
             )
+
+        cursor.execute(
+            """
+            DELETE FROM bouquet_cart
+            WHERE user_id = %s
+            """,
+            (user["id"],)
+        )
 
         connection.commit()
 
-        return {
-            "message": "Букет сохранён!",
-            "bouquet_id": bouquet_id,
-            "total_price": total_price
-        }
+        return RedirectResponse(
+            url="/bouquet-builder/my",
+            status_code=303
+        )
 
     except HTTPException:
         connection.rollback()
@@ -214,16 +296,18 @@ def save_bouquet(
 
     except Exception:
         connection.rollback()
-        raise HTTPException(500, "Ошибка при сохранении букета!")
+        raise HTTPException(500, "Ошибка сохранения букета!")
 
     finally:
         connection.close()
 
 
-# Просмотр сохранённых букетов пользователя
+# Просмотр сохранённых букетов
 @router.get("/bouquet-builder/my")
-def get_my_bouquets(user=Depends(get_current_user)):
-
+def get_my_bouquets(
+    request: Request,
+    user=Depends(get_current_user)
+):
     bouquets = db_execute(
         """
         SELECT id, total_price, created_at
@@ -238,7 +322,7 @@ def get_my_bouquets(user=Depends(get_current_user)):
     result = []
 
     for bouquet in bouquets:
-        items = db_execute(
+        flowers = db_execute(
             """
             SELECT flower_name, color, quantity, price
             FROM bouquet_items
@@ -248,22 +332,23 @@ def get_my_bouquets(user=Depends(get_current_user)):
             fetch="all"
         )
 
-        flowers = []
-
-        for item in items:
-            flowers.append({
-                "flower": item[0],
-                "color": item[1],
-                "quantity": item[2],
-                "price": float(item[3]),
-                "total_price": float(item[3]) * item[2]
-            })
-
         result.append({
             "bouquet_id": bouquet[0],
             "total_price": float(bouquet[1]),
             "created_at": bouquet[2],
-            "flowers": flowers
+            "flowers": [
+                {
+                    "flower": item[0],
+                    "color": item[1],
+                    "quantity": item[2],
+                    "price": float(item[3])
+                }
+                for item in flowers
+            ]
         })
 
-    return result
+    return templates.TemplateResponse(
+        request=request,
+        name="my_bouquets.html",
+        context={"bouquets": result}
+    )

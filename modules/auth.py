@@ -1,7 +1,8 @@
+
 import bcrypt
 import secrets
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Response
 
 from repository.common import (
     db_execute,
@@ -46,7 +47,7 @@ def register(name: str, login: str, password: str):
 
 # Вход
 @router.post("/login")
-def login(login: str, password: str):
+def login(login: str, password: str, response: Response):
     user = db_execute(
         """
         SELECT id, name, password, role
@@ -66,6 +67,16 @@ def login(login: str, password: str):
     token = secrets.token_hex(32)
     active_users[token] = user[0]
 
+    response.set_cookie(
+        key="access_token",
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=False,
+        max_age=86400,
+        path="/"
+    )
+
     panels = {
         "admin": "/admin",
         "manager": "/manager",
@@ -80,10 +91,20 @@ def login(login: str, password: str):
         "panel": panels.get(user[3], "/catalog")
     }
 
+
 # Выход
 @router.post("/logout")
-def logout(user=Depends(get_current_user)):
-    del active_users[user["token"]]
+def logout(
+    response: Response,
+    user=Depends(get_current_user)
+):
+    active_users.pop(user["token"], None)
+
+    response.delete_cookie(
+        key="access_token",
+        path="/"
+    )
+
     return {"message": "Вы вышли из аккаунта!"}
 
 

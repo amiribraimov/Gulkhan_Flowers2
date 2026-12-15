@@ -1,0 +1,43 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Мои заказы | Gulkhan Flowers</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header>
+    <h1>Gulkhan Flowers</h1>
+    <nav>
+        <a href="/">Главная</a>
+        <a href="/catalog">Каталог</a>
+        <a href="/cart-page">Корзина</a>
+        <a href="/orders-page">Мои заказы</a>
+    </nav>
+</header>
+
+<main class="container">
+    <h2>Мои заказы</h2>
+
+    {% if orders %}
+        {% for order in orders %}
+            <div class="cart-item">
+                <h3>Заказ №{{ order.order_id }}</h3>
+                <p>Имя: {{ order.customer_name }}</p>
+                <p>Телефон: {{ order.phone }}</p>
+                <p>Сумма: {{ order.total_price }} ₸</p>
+                <p>Статус: {{ order.status }}</p>
+                <p>Дата: {{ order.created_at }}</p>
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>У вас пока нет заказов.</p>
+    {% endif %}
+
+    <a href="/catalog">Вернуться в каталог</a>
+</main>
+
+</body>
+</html>
