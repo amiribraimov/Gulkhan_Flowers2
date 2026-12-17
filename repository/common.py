@@ -1,4 +1,3 @@
-
 from fastapi import HTTPException, Depends, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
@@ -14,24 +13,19 @@ def db_execute(query, params=(), fetch=None, commit=False):
 
     try:
         cursor = connection.cursor()
+        cursor.execute(query, params)
 
-        try:
-            cursor.execute(query, params)
+        if commit:
+            connection.commit()
 
-            if commit:
-                connection.commit()
+        if fetch == "one":
+            return cursor.fetchone()
 
-            if fetch == "one":
-                return cursor.fetchone()
+        if fetch == "all":
+            return cursor.fetchall()
 
-            if fetch == "all":
-                return cursor.fetchall()
-
-            if fetch == "rowcount":
-                return cursor.rowcount
-
-        finally:
-            cursor.close()
+        if fetch == "rowcount":
+            return cursor.rowcount
 
     finally:
         connection.close()
@@ -42,21 +36,19 @@ def get_current_user(
     request: Request,
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
-    token = None
-
-    if credentials is not None:
-        token = credentials.credentials
+    token = credentials.credentials if credentials else None
 
     if token is None:
         token = request.cookies.get("access_token")
 
     if token is None:
-        raise HTTPException(401, "Сначала войдите в аккаунт!")
+        raise HTTPException(401, "Для продолжения войдите в аккаунт!")
 
     if token not in active_users:
-        raise HTTPException(401, "Токен недействителен!")
-
-    user_id = active_users[token]
+        raise HTTPException(
+            401,
+            "Сессия завершена. Войдите в аккаунт повторно!"
+        )
 
     user = db_execute(
         """
@@ -64,13 +56,16 @@ def get_current_user(
         FROM users
         WHERE id = %s
         """,
-        (user_id,),
+        (active_users[token],),
         fetch="one"
     )
 
     if user is None:
         del active_users[token]
-        raise HTTPException(401, "Пользователь не найден!")
+        raise HTTPException(
+            401,
+            "Пользователь не найден. Войдите повторно!"
+        )
 
     if user[4]:
         del active_users[token]
@@ -90,7 +85,6 @@ def require_roles(*roles):
     def check_role(user=Depends(get_current_user)):
         if user["role"] not in roles:
             raise HTTPException(403, "У вас нет доступа!")
-
         return user
 
     return check_role

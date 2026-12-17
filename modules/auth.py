@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Request, Form, HTTPException
+from fastapi import APIRouter, Request, Form
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from passlib.context import CryptContext
@@ -9,23 +9,33 @@ from repository.common import db_execute, active_users
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
-
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+
+# Общая функция отображения страницы
+def show_page(request, error=None, message=None, status_code=200):
+    return templates.TemplateResponse(
+        request=request,
+        name="interface.html",
+        context={
+            "user": request.state.user,
+            "error": error,
+            "message": message
+        },
+        status_code=status_code
+    )
 
 
 # Страница регистрации
 @router.get("/register-page")
 def register_page(request: Request):
-    return templates.TemplateResponse(
-        request=request,
-        name="register.html",
-        context={}
-    )
+    return show_page(request)
 
 
 # Регистрация пользователя
 @router.post("/register-page")
 def register(
+    request: Request,
     name: str = Form(...),
     login: str = Form(...),
     password: str = Form(...)
@@ -34,115 +44,110 @@ def register(
     login = login.strip()
 
     if not name or not login or not password:
-        raise HTTPException(400, "Заполните все поля!")
+        error = "Заполните все поля!"
+    elif len(password) < 8:
+        error = "Пароль должен содержать минимум 8 символов!"
+    else:
+        existing_user = db_execute(
+            "SELECT id FROM users WHERE login = %s",
+            (login,),
+            fetch="one"
+        )
 
-    if len(password) < 8:
-        raise HTTPException(400, "Пароль должен содержать минимум 8 символов!")
+        if existing_user:
+            error = "Такой логин уже занят!"
+        else:
+            db_execute(
+                """
+                INSERT INTO users (name, login, password, role, is_banned)
+                VALUES (%s, %s, %s, 'customer', FALSE)
+                """,
+                (name, login, pwd_context.hash(password)),
+                commit=True
+            )
+            return RedirectResponse("/login-page", status_code=303)
 
-    existing_user = db_execute(
-        "SELECT id FROM users WHERE login = %s",
-        (login,),
-        fetch="one"
-    )
-
-    if existing_user:
-        raise HTTPException(400, "Такой логин уже занят!")
-
-    hashed_password = pwd_context.hash(password)
-
-    db_execute("""
-        INSERT INTO users (name, login, password, role, is_banned)
-        VALUES (%s, %s, %s, 'customer', FALSE)
-    """, (name, login, hashed_password), commit=True)
-
-    return RedirectResponse("/login-page", status_code=303)
+    return show_page(request, error, status_code=400)
 
 
 # Страница входа
 @router.get("/login-page")
-def login_page(request: Request):
-    return templates.TemplateResponse(
-        request=request,
-        name="login.html",
-        context={}
-    )
+def login_page(request: Request, message: str = None):
+    return show_page(request, message=message)
 
 
-# Вход пользователя
+# Вход в аккаунт
 @router.post("/login-page")
 def login(
+    request: Request,
     login: str = Form(...),
     password: str = Form(...)
 ):
-    user = db_execute("""
-        SELECT id, password, is_banned
-        FROM users
-        WHERE login = %s
-    """, (login.strip(),), fetch="one")
-
-    if user is None:
-        raise HTTPException(400, "Неверный логин или пароль!")
-
-    if user[2]:
-        raise HTTPException(403, "Ваш аккаунт заблокирован!")
-
-    if not pwd_context.verify(password, user[1]):
-        raise HTTPException(400, "Неверный логин или пароль!")
-
-    token = secrets.token_hex(32)
-    active_users[token] = user[0]
-
-    response = RedirectResponse("/", status_code=303)
-    response.set_cookie(
-        key="access_token",
-        value=token,
-        httponly=True,
-        samesite="lax"
+    user = db_execute(
+        """
+        SELECT id, password, is_banned, role
+        FROM users WHERE login = %s
+        """,
+        (login.strip(),),
+        fetch="one"
     )
 
-    return response
+    if user is None or not pwd_context.verify(password, user[1]):
+        error = "Неверный логин или пароль!"
+    elif user[2]:
+        error = "Ваш аккаунт заблокирован!"
+    else:
+        token = secrets.token_hex(32)
+        active_users[token] = user[0]
+
+        page = "/admin" if user[3] == "admin" else (
+            "/manager" if user[3] == "manager" else "/"
+        )
+
+        response = RedirectResponse(page, status_code=303)
+        response.set_cookie(
+            key="access_token",
+            value=token,
+            httponly=True,
+            samesite="lax",
+            max_age=604800,
+            path="/"
+        )
+        return response
+
+    return show_page(request, error, status_code=400)
 
 
-# Выход пользователя
+# Выход из аккаунта
 @router.post("/logout-page")
 def logout(request: Request):
     token = request.cookies.get("access_token")
 
-    if token and token in active_users:
-        del active_users[token]
+    if token:
+        active_users.pop(token, None)
 
     response = RedirectResponse("/", status_code=303)
-    response.delete_cookie("access_token")
-
+    response.delete_cookie("access_token", path="/")
     return response
 
 
 # Профиль пользователя
 @router.get("/profile")
 def profile(request: Request):
-    token = request.cookies.get("access_token")
+    user = request.state.user
 
-    if not token or token not in active_users:
-        return RedirectResponse("/login-page", status_code=303)
-
-    user = db_execute("""
-        SELECT id, name, login, role
-        FROM users
-        WHERE id = %s
-    """, (active_users[token],), fetch="one")
-
-    if user is None:
-        return RedirectResponse("/login-page", status_code=303)
+    if not user:
+        return RedirectResponse(
+            "/login-page?message=login_required",
+            status_code=303
+        )
 
     return templates.TemplateResponse(
         request=request,
-        name="profile.html",
+        name="interface.html",
         context={
-            "user": {
-                "id": user[0],
-                "name": user[1],
-                "login": user[2],
-                "role": user[3]
-            }
+            "user": user,
+            "error": None,
+            "message": None
         }
     )

@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, HTTPException, Depends, Request, Form
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -11,15 +10,13 @@ router = APIRouter()
 templates = Jinja2Templates(directory="templates")
 
 
-# Данные для оформления заказа
 class OrderData(BaseModel):
     phone: str
 
 
-# Оформление заказа из корзины
+# Оформление заказа из общей корзины
 @router.post("/orders/create")
 def create_order(data: OrderData, user=Depends(get_current_user)):
-
     if not data.phone.strip():
         raise HTTPException(400, "Введите номер телефона!")
 
@@ -29,23 +26,31 @@ def create_order(data: OrderData, user=Depends(get_current_user)):
         cursor = connection.cursor()
 
         cursor.execute("""
-            SELECT cart_items.product_id,
-                   cart_items.quantity,
-                   products.price,
-                   cart_items.color
+            SELECT cart_items.product_id, cart_items.quantity,
+                   products.price, cart_items.color
             FROM cart_items
             JOIN products ON cart_items.product_id = products.id
-            WHERE cart_items.user_id = %s
-            AND products.available = TRUE
+            WHERE cart_items.user_id = %s AND products.available = TRUE
         """, (user["id"],))
-
         items = cursor.fetchall()
 
-        if not items:
+        cursor.execute("""
+            SELECT ready_bouquet_cart.bouquet_id,
+                   ready_bouquet_cart.quantity, ready_bouquets.price
+            FROM ready_bouquet_cart
+            JOIN ready_bouquets
+                ON ready_bouquet_cart.bouquet_id = ready_bouquets.id
+            WHERE ready_bouquet_cart.user_id = %s
+            AND ready_bouquets.available = TRUE
+        """, (user["id"],))
+        ready_bouquets = cursor.fetchall()
+
+        if not items and not ready_bouquets:
             raise HTTPException(400, "Корзина пуста!")
 
-        total_price = sum(
-            float(item[2]) * item[1] for item in items
+        total_price = sum(float(item[2]) * item[1] for item in items)
+        total_price += sum(
+            float(item[2]) * item[1] for item in ready_bouquets
         )
 
         cursor.execute("""
@@ -54,34 +59,32 @@ def create_order(data: OrderData, user=Depends(get_current_user)):
             VALUES (%s, %s, %s, %s, %s)
             RETURNING id
         """, (
-            user["id"],
-            user["name"],
-            data.phone,
-            total_price,
-            "Новый"
+            user["id"], user["name"], data.phone, total_price, "Новый"
         ))
-
         order_id = cursor.fetchone()[0]
 
-        # Сохранение товаров заказа
         for item in items:
             cursor.execute("""
                 INSERT INTO order_items
                 (order_id, product_id, quantity, price, color)
                 VALUES (%s, %s, %s, %s, %s)
-            """, (
-                order_id,
-                item[0],
-                item[1],
-                item[2],
-                item[3]
-            ))
+            """, (order_id, item[0], item[1], item[2], item[3]))
 
-        # Очистка корзины
-        cursor.execute("""
-            DELETE FROM cart_items
-            WHERE user_id = %s
-        """, (user["id"],))
+        for item in ready_bouquets:
+            cursor.execute("""
+                INSERT INTO order_ready_bouquets
+                (order_id, bouquet_id, quantity, price)
+                VALUES (%s, %s, %s, %s)
+            """, (order_id, item[0], item[1], item[2]))
+
+        cursor.execute(
+            "DELETE FROM cart_items WHERE user_id = %s",
+            (user["id"],)
+        )
+        cursor.execute(
+            "DELETE FROM ready_bouquet_cart WHERE user_id = %s",
+            (user["id"],)
+        )
 
         connection.commit()
 
@@ -113,7 +116,6 @@ def buy_bouquet(
     data: OrderData,
     user=Depends(get_current_user)
 ):
-
     if not data.phone.strip():
         raise HTTPException(400, "Введите номер телефона!")
 
@@ -127,18 +129,15 @@ def buy_bouquet(
             FROM bouquets
             WHERE id = %s AND user_id = %s
         """, (bouquet_id, user["id"]))
-
         bouquet = cursor.fetchone()
 
         if bouquet is None:
             raise HTTPException(404, "Букет не найден!")
 
         cursor.execute("""
-            SELECT id
-            FROM bouquet_items
+            SELECT id FROM bouquet_items
             WHERE bouquet_id = %s
         """, (bouquet_id,))
-
         flowers = cursor.fetchall()
 
         if not flowers:
@@ -152,25 +151,15 @@ def buy_bouquet(
             VALUES (%s, %s, %s, %s, %s)
             RETURNING id
         """, (
-            user["id"],
-            user["name"],
-            data.phone,
-            total_price,
-            "Новый"
+            user["id"], user["name"], data.phone, total_price, "Новый"
         ))
-
         order_id = cursor.fetchone()[0]
 
         cursor.execute("""
             INSERT INTO order_bouquets
             (order_id, bouquet_id, quantity, price)
             VALUES (%s, %s, %s, %s)
-        """, (
-            order_id,
-            bouquet_id,
-            1,
-            total_price
-        ))
+        """, (order_id, bouquet_id, 1, total_price))
 
         connection.commit()
 
@@ -199,10 +188,8 @@ def buy_bouquet(
 # Просмотр своих заказов
 @router.get("/orders/my")
 def get_my_orders(user=Depends(get_current_user)):
-
     orders = db_execute("""
-        SELECT id, customer_name, phone,
-               total_price, created_at, status
+        SELECT id, customer_name, phone, total_price, created_at, status
         FROM orders
         WHERE user_id = %s
         ORDER BY id DESC
@@ -223,14 +210,9 @@ def get_my_orders(user=Depends(get_current_user)):
 
 # Подробности заказа
 @router.get("/orders/{order_id}")
-def get_order_details(
-    order_id: int,
-    user=Depends(get_current_user)
-):
-
+def get_order_details(order_id: int, user=Depends(get_current_user)):
     order = db_execute("""
-        SELECT id, customer_name, phone,
-               total_price, created_at, status
+        SELECT id, customer_name, phone, total_price, created_at, status
         FROM orders
         WHERE id = %s AND user_id = %s
     """, (order_id, user["id"]), fetch="one")
@@ -239,10 +221,8 @@ def get_order_details(
         raise HTTPException(404, "Заказ не найден!")
 
     products = db_execute("""
-        SELECT products.name,
-               order_items.color,
-               order_items.quantity,
-               order_items.price
+        SELECT products.name, order_items.color,
+               order_items.quantity, order_items.price
         FROM order_items
         JOIN products ON order_items.product_id = products.id
         WHERE order_items.order_id = %s
@@ -278,6 +258,16 @@ def get_order_details(
             ]
         })
 
+    ready_bouquets = db_execute("""
+        SELECT ready_bouquets.name,
+               order_ready_bouquets.quantity,
+               order_ready_bouquets.price
+        FROM order_ready_bouquets
+        JOIN ready_bouquets
+            ON order_ready_bouquets.bouquet_id = ready_bouquets.id
+        WHERE order_ready_bouquets.order_id = %s
+    """, (order_id,), fetch="all")
+
     return {
         "order_id": order[0],
         "customer_name": order[1],
@@ -294,7 +284,15 @@ def get_order_details(
             }
             for item in products
         ],
-        "bouquets": bouquet_details
+        "bouquets": bouquet_details,
+        "ready_bouquets": [
+            {
+                "name": item[0],
+                "quantity": item[1],
+                "price": float(item[2])
+            }
+            for item in ready_bouquets
+        ]
     }
 
 
@@ -305,25 +303,16 @@ def create_order_page(
     user=Depends(get_current_user)
 ):
     create_order(OrderData(phone=phone), user)
-
-    return RedirectResponse(
-        "/orders-page",
-        status_code=303
-    )
+    return RedirectResponse("/orders-page", status_code=303)
 
 
 # Страница своих заказов
 @router.get("/orders-page")
-def orders_page(
-    request: Request,
-    user=Depends(get_current_user)
-):
-    orders = get_my_orders(user)
-
+def orders_page(request: Request, user=Depends(get_current_user)):
     return templates.TemplateResponse(
         request=request,
-        name="orders.html",
-        context={"orders": orders}
+        name="interface.html",
+        context={"orders": get_my_orders(user)}
     )
 
 
@@ -334,13 +323,8 @@ def order_details_page(
     request: Request,
     user=Depends(get_current_user)
 ):
-    order = get_order_details(order_id, user)
-
     return templates.TemplateResponse(
         request=request,
-        name="order_details.html",
-        context={
-            "request": request,
-            "order": order
-        }
+        name="interface.html",
+        context={"order": get_order_details(order_id, user)}
     )

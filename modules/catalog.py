@@ -5,7 +5,6 @@ from fastapi.templating import Jinja2Templates
 from repository.common import db_execute
 
 router = APIRouter()
-
 templates = Jinja2Templates(directory="templates")
 
 
@@ -21,24 +20,21 @@ def catalog(request: Request):
         fetch="all"
     )
 
-    flowers = []
-
-    for item in products:
-        flowers.append({
-            "id": item[0],
-            "name": item[1],
-            "category": item[2],
-            "colors": [
-                color.strip()
-                for color in item[3].split(",")
-            ] if item[3] else [],
-            "price": float(item[4]),
-            "description": item[5],
-            "image": item[6]
-        })
+    flowers = [
+        {
+            "id": p[0],
+            "name": p[1],
+            "category": p[2],
+            "colors": [c.strip() for c in p[3].split(",") if c.strip()] if p[3] else [],
+            "price": float(p[4]),
+            "description": p[5],
+            "image": p[6] or None
+        }
+        for p in products
+    ]
 
     return templates.TemplateResponse(
         request=request,
-        name="catalog.html",
+        name="interface.html",
         context={"products": flowers}
     )
