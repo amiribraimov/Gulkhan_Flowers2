@@ -1,73 +1,92 @@
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мои букеты | Gulkhan Flowers</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
+{% block title %}Мои букеты | Gulkhan Flowers{% endblock %}
 
-<header class="header">
-    <div class="logo">Gulkhan Flowers</div>
+{% block content %}
 
-    <nav>
-        <a href="/">Главная</a>
-        <a href="/catalog">Каталог</a>
-        <a href="/bouquet-builder">Конструктор</a>
-        <a href="/bouquet-builder/my">Мои букеты</a>
-    </nav>
-</header>
+<section class="my-bouquets-page">
 
-<main class="builder">
+    <div class="my-bouquets-heading">
+        <span class="section-label">YOUR COLLECTION</span>
+        <h1>Мои букеты</h1>
+        <p>Все ваши сохранённые цветочные композиции в одном месте.</p>
 
-    <h1>Мои букеты</h1>
-    <p>Здесь находятся ваши сохранённые букеты</p>
+        <a href="/bouquet-builder" class="builder-button my-bouquets-create">
+            Создать новый букет
+        </a>
+    </div>
 
-    {% for bouquet in bouquets %}
+    {% if bouquets %}
 
-    <section class="builder-card">
+    <div class="saved-bouquets-grid">
 
-        <h2>Букет №{{ bouquet.bouquet_id }}</h2>
+        {% for bouquet in bouquets %}
 
-        <p>Дата создания: {{ bouquet.created_at }}</p>
+        <article class="saved-bouquet-card">
 
-        <h3>Состав букета:</h3>
+            <div class="saved-bouquet-top">
+                <span class="saved-bouquet-number">
+                    БУКЕТ №{{ bouquet.bouquet_id }}
+                </span>
 
-        {% for flower in bouquet.flowers %}
+                <span class="saved-bouquet-icon">✿</span>
+            </div>
 
-        <div class="bouquet-item">
+            <h2>Цветочная композиция</h2>
 
-            <h3>{{ flower.flower }}</h3>
+            <p class="saved-bouquet-date">
+                Создан:
+                {% if bouquet.created_at %}
+                    {{ bouquet.created_at.strftime("%d.%m.%Y") }}
+                {% else %}
+                    Дата не указана
+                {% endif %}
+            </p>
 
-            <p>Цвет: {{ flower.color }}</p>
-            <p>Количество: {{ flower.quantity }}</p>
-            <p>Цена за цветок: {{ flower.price }} ₸</p>
-            <p>Стоимость: {{ flower.price * flower.quantity }} ₸</p>
+            <div class="saved-bouquet-flowers">
 
-        </div>
+                {% for flower in bouquet.flowers %}
+
+                <div class="saved-flower-row">
+                    <div>
+                        <strong>{{ flower.flower }}</strong>
+                        <span>{{ flower.color }} · {{ flower.quantity }} шт.</span>
+                    </div>
+
+                    <strong>
+                        {{ "{:,.0f}".format(flower.price * flower.quantity).replace(",", " ") }} ₸
+                    </strong>
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="saved-bouquet-total">
+                <span>Итого</span>
+                <strong>
+                    {{ "{:,.0f}".format(bouquet.total_price).replace(",", " ") }} ₸
+                </strong>
+            </div>
+
+        </article>
 
         {% endfor %}
 
-        <h2>Общая стоимость: {{ bouquet.total_price }} ₸</h2>
-
-    </section>
+    </div>
 
     {% else %}
 
-    <p>У вас пока нет сохранённых букетов.</p>
+    <div class="no-saved-bouquets">
+        <div class="empty-bouquet-icon">✿</div>
+        <h2>Пока нет сохранённых букетов</h2>
+        <p>Создайте свою первую композицию в конструкторе.</p>
 
-    {% endfor %}
+        <a href="/bouquet-builder" class="builder-button">
+            Перейти в конструктор
+        </a>
+    </div>
 
-    <a href="/bouquet-builder">Создать новый букет</a>
+    {% endif %}
 
-</main>
-
-<footer>
-    <p>© 2026 Gulkhan Flowers</p>
-</footer>
-
-</body>
-</html>
-
+</section

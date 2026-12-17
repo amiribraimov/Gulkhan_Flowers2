@@ -31,7 +31,8 @@ def create_order(data: OrderData, user=Depends(get_current_user)):
         cursor.execute("""
             SELECT cart_items.product_id,
                    cart_items.quantity,
-                   products.price
+                   products.price,
+                   cart_items.color
             FROM cart_items
             JOIN products ON cart_items.product_id = products.id
             WHERE cart_items.user_id = %s
@@ -62,18 +63,21 @@ def create_order(data: OrderData, user=Depends(get_current_user)):
 
         order_id = cursor.fetchone()[0]
 
+        # Сохранение товаров заказа
         for item in items:
             cursor.execute("""
                 INSERT INTO order_items
-                (order_id, product_id, quantity, price)
-                VALUES (%s, %s, %s, %s)
+                (order_id, product_id, quantity, price, color)
+                VALUES (%s, %s, %s, %s, %s)
             """, (
                 order_id,
                 item[0],
                 item[1],
-                item[2]
+                item[2],
+                item[3]
             ))
 
+        # Очистка корзины
         cursor.execute("""
             DELETE FROM cart_items
             WHERE user_id = %s
@@ -236,6 +240,7 @@ def get_order_details(
 
     products = db_execute("""
         SELECT products.name,
+               order_items.color,
                order_items.quantity,
                order_items.price
         FROM order_items
@@ -283,8 +288,9 @@ def get_order_details(
         "products": [
             {
                 "name": item[0],
-                "quantity": item[1],
-                "price": float(item[2])
+                "color": item[1],
+                "quantity": item[2],
+                "price": float(item[3])
             }
             for item in products
         ],
@@ -318,4 +324,23 @@ def orders_page(
         request=request,
         name="orders.html",
         context={"orders": orders}
+    )
+
+
+# Страница подробностей заказа
+@router.get("/orders-page/{order_id}")
+def order_details_page(
+    order_id: int,
+    request: Request,
+    user=Depends(get_current_user)
+):
+    order = get_order_details(order_id, user)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="order_details.html",
+        context={
+            "request": request,
+            "order": order
+        }
     )

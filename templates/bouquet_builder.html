@@ -1,143 +1,186 @@
+ 
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Конструктор букетов | Gulkhan Flowers</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
+{% block title %}Конструктор букетов | Gulkhan Flowers{% endblock %}
 
-<header class="header">
-    <div class="logo">Gulkhan Flowers</div>
+{% block content %}
 
-    <nav>
-        <a href="/">Главная</a>
-        <a href="/catalog">Каталог</a>
-        <a href="/bouquet-builder">Конструктор</a>
-        <a href="/bouquet-builder/my">Мои букеты</a>
-    </nav>
-</header>
+<section class="builder-page">
 
-<main class="builder">
+    <div class="builder-heading">
+        <span class="section-label">YOUR PERSONAL BOUQUET</span>
+        <h1>Создайте свой букет</h1>
+        <p>Выберите любимые цветы, оттенки и составьте уникальную композицию.</p>
+    </div>
 
-    <h1>Конструктор букетов</h1>
-    <p>Создайте свой собственный букет</p>
+    <div class="builder-layout">
 
-    <section class="builder-card">
+        <div class="builder-left">
 
-        <h2>1. Выберите цветок</h2>
+            <section class="builder-card">
+                <div class="builder-step">ШАГ 01</div>
+                <h2>Выберите цветок</h2>
+                <p class="builder-description">
+                    Выберите цветок из доступного ассортимента.
+                </p>
 
-        <form action="/bouquet-builder" method="get">
+                <form action="/bouquet-builder" method="get">
 
-            <select name="flower" required>
-                <option value="">Выберите цветок</option>
+                    <label for="flower">Название цветка</label>
 
-                {% for product in products %}
-                <option value="{{ product.name }}"
-                    {% if selected_flower and selected_flower.id == product.id %}
-                        selected
-                    {% endif %}>
-                    {{ product.name }} - {{ product.price }} ₸
-                </option>
-                {% endfor %}
+                    <select name="flower" id="flower" required>
+                        <option value="">Выберите цветок</option>
 
-            </select>
+                        {% for product in products %}
+                        <option value="{{ product.name }}"
+                            {% if selected_flower and selected_flower.id == product.id %}
+                                selected
+                            {% endif %}>
+                            {{ product.name }} · {{ "{:,.0f}".format(product.price).replace(",", " ") }} ₸
+                        </option>
+                        {% endfor %}
 
-            <button type="submit">Выбрать цветок</button>
+                    </select>
 
-        </form>
+                    <button type="submit" class="builder-button">
+                        Выбрать цветок
+                    </button>
 
-        {% if selected_flower %}
+                </form>
+            </section>
 
-        <h2>2. Выберите оттенок и количество</h2>
+            {% if selected_flower %}
 
-        <form action="/bouquet-builder/add" method="post">
+            <section class="builder-card">
 
-            <input type="hidden"
-                   name="product_id"
-                   value="{{ selected_flower.id }}">
+                <div class="builder-step">ШАГ 02</div>
+                <h2>Настройте цветок</h2>
 
-            <label>Цвет:</label>
+                <div class="selected-flower">
+                    <div>
+                        <span>Выбранный цветок</span>
+                        <h3>{{ selected_flower.name }}</h3>
+                    </div>
 
-            <select name="color" required>
-                {% for color in selected_flower.colors %}
-                <option value="{{ color }}">
-                    {{ color }}
-                </option>
-                {% endfor %}
-            </select>
+                    <strong>
+                        {{ "{:,.0f}".format(selected_flower.price).replace(",", " ") }} ₸
+                    </strong>
+                </div>
 
-            <label>Количество:</label>
+                <form action="/bouquet-builder/add" method="post">
 
-            <input type="number"
-                   name="quantity"
-                   min="1"
-                   value="1"
-                   required>
+                    <input type="hidden"
+                           name="product_id"
+                           value="{{ selected_flower.id }}">
 
-            <p>Цена за цветок: {{ selected_flower.price }} ₸</p>
+                    <label for="color">Оттенок</label>
 
-            <button type="submit">Добавить в букет</button>
+                    <select name="color" id="color" required>
+                        {% for color in selected_flower.colors %}
+                        <option value="{{ color }}">{{ color }}</option>
+                        {% endfor %}
+                    </select>
 
-        </form>
+                    <label for="quantity">Количество</label>
 
-        {% endif %}
+                    <input type="number"
+                           id="quantity"
+                           name="quantity"
+                           min="1"
+                           value="1"
+                           required>
 
-    </section>
-
-    <section class="builder-card">
-
-        <h2>3. Ваш букет</h2>
-
-        {% if items %}
-
-            {% for item in items %}
-
-            <div class="bouquet-item">
-
-                <h3>{{ item.flower }}</h3>
-
-                <p>Цвет: {{ item.color }}</p>
-                <p>Количество: {{ item.quantity }}</p>
-                <p>Цена: {{ item.price }} ₸</p>
-                <p>Сумма: {{ item.total_price }} ₸</p>
-
-                <form action="/bouquet-builder/remove/{{ item.id }}"
-                      method="post">
-
-                    <button type="submit">Удалить</button>
+                    <button type="submit" class="builder-button">
+                        Добавить в букет
+                    </button>
 
                 </form>
 
-            </div>
+            </section>
 
-            {% endfor %}
+            {% endif %}
 
-            <h2>Итого: {{ total_price }} ₸</h2>
+        </div>
 
-            <form action="/bouquet-builder/save" method="post">
-                <button type="submit">Сохранить букет</button>
-            </form>
+        <aside class="builder-card bouquet-summary">
 
-            <form action="/bouquet-builder/clear" method="post">
-                <button type="submit">Очистить букет</button>
-            </form>
+            <div class="builder-step">ВАША КОМПОЗИЦИЯ</div>
+            <h2>Мой букет</h2>
 
-        {% else %}
+            {% if items %}
 
-            <p>Пока букет пустой. Добавьте цветы выше.</p>
+                <div class="bouquet-items">
 
-        {% endif %}
+                    {% for item in items %}
 
-    </section>
+                    <div class="bouquet-item">
 
-</main>
+                        <div class="bouquet-item-info">
+                            <h3>{{ item.flower }}</h3>
+                            <p>{{ item.color }} · {{ item.quantity }} шт.</p>
+                            <span>
+                                {{ "{:,.0f}".format(item.price).replace(",", " ") }} ₸ за шт.
+                            </span>
+                        </div>
 
-<footer>
-    <p>© 2026 Gulkhan Flowers</p>
-</footer>
+                        <div class="bouquet-item-actions">
+                            <strong>
+                                {{ "{:,.0f}".format(item.total_price).replace(",", " ") }} ₸
+                            </strong>
 
-</body>
-</html>
+                            <form action="/bouquet-builder/remove/{{ item.id }}"
+                                  method="post">
+                                <button type="submit" class="remove-button">
+                                    Удалить
+                                </button>
+                            </form>
+                        </div>
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+                <div class="bouquet-total">
+                    <span>Общая стоимость</span>
+                    <strong>
+                        {{ "{:,.0f}".format(total_price).replace(",", " ") }} ₸
+                    </strong>
+                </div>
+
+                <form action="/bouquet-builder/save" method="post">
+                    <button type="submit" class="builder-button">
+                        Сохранить букет
+                    </button>
+                </form>
+
+                <form action="/bouquet-builder/clear" method="post">
+                    <button type="submit" class="clear-button">
+                        Очистить состав
+                    </button>
+                </form>
+
+            {% else %}
+
+                <div class="empty-bouquet">
+                    <div class="empty-bouquet-icon">✿</div>
+                    <h3>Ваш букет пока пуст</h3>
+                    <p>
+                        Добавьте первые цветы, и здесь появится ваша композиция.
+                    </p>
+                </div>
+
+            {% endif %}
+
+            <a href="/bouquet-builder/my" class="my-bouquets-link">
+                Посмотреть сохранённые букеты →
+            </a>
+
+        </aside>
+
+    </div>
+
+</section>
+
+{% end

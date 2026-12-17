@@ -1,46 +1,86 @@
-```html
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мои заказы | Gulkhan Flowers</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
+{% extends "base.html" %}
 
-<header>
-    <h1>Gulkhan Flowers</h1>
-    <nav>
-        <a href="/">Главная</a>
-        <a href="/catalog">Каталог</a>
-        <a href="/bouquet-builder">Конструктор</a>
-        <a href="/cart-page">Корзина</a>
-        <a href="/orders-page">Мои заказы</a>
-    </nav>
-</header>
+{% block title %}Мои заказы | Gulkhan Flowers{% endblock %}
 
-<main class="container">
-    <h2>Мои заказы</h2>
+{% block content %}
+
+<section class="orders-page">
+
+    <div class="orders-heading">
+        <span class="section-label">YOUR PURCHASES</span>
+        <h1>Мои заказы</h1>
+        <p>История ваших покупок в Gulkhan Flowers.</p>
+    </div>
 
     {% if orders %}
+
+    <div class="orders-list">
+
         {% for order in orders %}
-            <div class="cart-item">
-                <h3>Заказ №{{ order.order_id }}</h3>
-                <p>Имя: {{ order.customer_name }}</p>
-                <p>Телефон: {{ order.phone }}</p>
-                <p>Сумма: {{ order.total_price }} ₸</p>
-                <p>Статус: {{ order.status }}</p>
-                <p>Дата: {{ order.created_at }}</p>
+
+        <article class="order-card">
+
+            <div class="order-card-header">
+                <div>
+                    <span class="order-number">ЗАКАЗ №{{ order.order_id }}</span>
+                    <p class="order-date">
+                        {{ order.created_at.strftime("%d.%m.%Y · %H:%M") if order.created_at else "Дата не указана" }}
+                    </p>
+                </div>
+
+                <span class="order-status
+                    {% if order.status == 'Выполнен' %}status-completed
+                    {% elif order.status == 'Отменён' %}status-cancelled
+                    {% elif order.status == 'В доставке' %}status-delivery
+                    {% else %}status-pending{% endif %}">
+                    {{ order.status }}
+                </span>
             </div>
+
+            <div class="order-card-info">
+                <div>
+                    <span>Покупатель</span>
+                    <strong>{{ order.customer_name }}</strong>
+                </div>
+
+                <div>
+                    <span>Телефон</span>
+                    <strong>{{ order.phone }}</strong>
+                </div>
+            </div>
+
+            <div class="order-card-bottom">
+                <div>
+                    <span>Общая стоимость</span>
+                    <strong class="order-price">
+                        {{ "{:,.0f}".format(order.total_price).replace(",", " ") }} ₸
+                    </strong>
+                </div>
+
+                <a href="/orders-page/{{ order.order_id }}" class="order-details-button">
+                    Подробнее →
+                </a>
+            </div>
+
+        </article>
+
         {% endfor %}
+
+    </div>
+
     {% else %}
-        <p>У вас пока нет заказов.</p>
+
+    <div class="orders-empty">
+        <div class="empty-bouquet-icon">✿</div>
+        <h2>У вас пока нет заказов</h2>
+        <p>Выберите цветы в каталоге и создайте свой первый заказ.</p>
+        <a href="/catalog" class="builder-button">
+            Перейти в каталог
+        </a>
+    </div>
+
     {% endif %}
 
-    <a href="/catalog">Вернуться в каталог</a>
-</main>
+</section>
 
-</body>
-</html>
-```
+{% endblock %}

@@ -1,25 +1,37 @@
+
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request, Form
+from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
 
 from repository.common import db_execute, require_roles
 
 router = APIRouter()
+templates = Jinja2Templates(directory="templates")
 
 
 # Главная страница администратора
 @router.get("/admin")
-def admin_panel(user=Depends(require_roles("admin"))):
-    return {"message": "Панель администратора", "user": user["name"]}
+def admin_panel(
+    request: Request,
+    user=Depends(require_roles("admin"))
+):
+    return templates.TemplateResponse(
+        request=request,
+        name="admin.html",
+        context={"user": user}
+    )
 
 
-# Список пользователей
+# Получение пользователей
 @router.get("/admin/users")
 def get_users(user=Depends(require_roles("admin"))):
-    users = db_execute(
-        "SELECT id, name, login, role FROM users",
-        fetch="all"
-    )
+    users = db_execute("""
+        SELECT id, name, login, role
+        FROM users
+        ORDER BY id
+    """, fetch="all")
 
     return [
         {
@@ -51,25 +63,23 @@ def change_role(
     if target[0] == user["id"]:
         raise HTTPException(400, "Нельзя изменить собственную роль!")
 
-    db_execute(
-        "UPDATE users SET role = %s WHERE login = %s",
-        (role, login),
-        commit=True
-    )
+    db_execute("""
+        UPDATE users
+        SET role = %s
+        WHERE login = %s
+    """, (role, login), commit=True)
 
     return {"message": "Роль пользователя изменена!"}
 
 
-# Список товаров
+# Получение товаров
 @router.get("/admin/products")
 def get_products(user=Depends(require_roles("admin"))):
-    products = db_execute(
-        """
+    products = db_execute("""
         SELECT id, name, category, color, price, description
         FROM products
-        """,
-        fetch="all"
-    )
+        ORDER BY id
+    """, fetch="all")
 
     return [
         {
@@ -84,7 +94,7 @@ def get_products(user=Depends(require_roles("admin"))):
     ]
 
 
-# Добавление товара
+# Добавление товара через API
 @router.post("/admin/add-product")
 def add_product(
     name: str,
@@ -94,22 +104,22 @@ def add_product(
     description: str,
     user=Depends(require_roles("admin"))
 ):
+    if not name.strip() or not category.strip() or not color.strip():
+        raise HTTPException(400, "Заполните обязательные поля!")
+
     if price <= 0:
         raise HTTPException(400, "Цена должна быть больше нуля!")
 
-    db_execute(
-        """
-        INSERT INTO products (name, category, color, price, description)
+    db_execute("""
+        INSERT INTO products
+        (name, category, color, price, description)
         VALUES (%s, %s, %s, %s, %s)
-        """,
-        (name, category, color, price, description),
-        commit=True
-    )
+    """, (name, category, color, price, description), commit=True)
 
     return {"message": "Товар добавлен!"}
 
 
-# Изменение товара
+# Изменение товара через API
 @router.put("/admin/edit-product/{product_id}")
 def edit_product(
     product_id: int,
@@ -120,6 +130,9 @@ def edit_product(
     description: str,
     user=Depends(require_roles("admin"))
 ):
+    if not name.strip() or not category.strip() or not color.strip():
+        raise HTTPException(400, "Заполните обязательные поля!")
+
     if price <= 0:
         raise HTTPException(400, "Цена должна быть больше нуля!")
 
@@ -132,21 +145,20 @@ def edit_product(
     if product is None:
         raise HTTPException(404, "Товар не найден!")
 
-    db_execute(
-        """
+    db_execute("""
         UPDATE products
-        SET name = %s, category = %s, color = %s,
-            price = %s, description = %s
+        SET name = %s,
+            category = %s,
+            color = %s,
+            price = %s,
+            description = %s
         WHERE id = %s
-        """,
-        (name, category, color, price, description, product_id),
-        commit=True
-    )
+    """, (name, category, color, price, description, product_id), commit=True)
 
     return {"message": "Товар изменён!"}
 
 
-# Удаление товара
+# Удаление товара через API
 @router.delete("/admin/delete-product/{product_id}")
 def delete_product(
     product_id: int,
@@ -168,3 +180,142 @@ def delete_product(
     )
 
     return {"message": "Товар удалён!"}
+
+
+# HTML-страница товаров
+@router.get("/admin/products-page")
+def products_page(
+    request: Request,
+    user=Depends(require_roles("admin"))
+):
+    products = db_execute("""
+        SELECT id, name, category, color, price, description
+        FROM products
+        ORDER BY id
+    """, fetch="all")
+
+    products_list = []
+
+    for item in products:
+        products_list.append({
+            "id": item[0],
+            "name": item[1],
+            "category": item[2],
+            "color": item[3],
+            "price": float(item[4]),
+            "description": item[5]
+        })
+
+    return templates.TemplateResponse(
+        request=request,
+        name="admin_products.html",
+        context={
+            "user": user,
+            "products": products_list
+        }
+    )
+
+
+# Добавление товара через HTML
+@router.post("/admin/add-product-page")
+def add_product_page(
+    name: str = Form(...),
+    category: str = Form(...),
+    color: str = Form(...),
+    price: float = Form(...),
+    description: str = Form(""),
+    user=Depends(require_roles("admin"))
+):
+    add_product(name, category, color, price, description, user)
+
+    return RedirectResponse(
+        "/admin/products-page",
+        status_code=303
+    )
+
+
+# Изменение товара через HTML
+@router.post("/admin/edit-product-page/{product_id}")
+def edit_product_page(
+    product_id: int,
+    name: str = Form(...),
+    category: str = Form(...),
+    color: str = Form(...),
+    price: float = Form(...),
+    description: str = Form(""),
+    user=Depends(require_roles("admin"))
+):
+    edit_product(
+        product_id,
+        name,
+        category,
+        color,
+        price,
+        description,
+        user
+    )
+
+    return RedirectResponse(
+        "/admin/products-page",
+        status_code=303
+    )
+
+
+# Удаление товара через HTML
+@router.post("/admin/delete-product-page/{product_id}")
+def delete_product_page(
+    product_id: int,
+    user=Depends(require_roles("admin"))
+):
+    delete_product(product_id, user)
+
+    return RedirectResponse(
+        "/admin/products-page",
+        status_code=303
+    )
+
+# Страница управления пользователями
+@router.get("/admin/users-page")
+def users_page(
+    request: Request,
+    user=Depends(require_roles("admin"))
+):
+    users = db_execute("""
+        SELECT id, name, login, role
+        FROM users
+        ORDER BY id
+    """, fetch="all")
+
+    users_list = []
+
+    for item in users:
+        users_list.append({
+            "id": item[0],
+            "name": item[1],
+            "login": item[2],
+            "role": item[3]
+        })
+
+    return templates.TemplateResponse(
+        request=request,
+        name="admin_users.html",
+        context={
+            "user": user,
+            "users": users_list
+        }
+    )
+
+
+# Изменение роли через HTML
+@router.post("/admin/change-role-page")
+def change_role_page(
+    login: str = Form(...),
+    role: Literal["admin", "manager", "customer"] = Form(...),
+    user=Depends(require_roles("admin"))
+):
+    change_role(login, role, user)
+
+    return RedirectResponse(
+        "/admin/users-page",
+        status_code=303
+    )

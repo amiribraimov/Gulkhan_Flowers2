@@ -1,0 +1,71 @@
+
+{% extends "base.html" %}
+
+{% block title %}Пользователи | Gulkhan Flowers{% endblock %}
+
+{% block content %}
+<section class="admin-users-page">
+    <div class="container">
+
+        <div class="admin-heading">
+            <span class="section-subtitle">АДМИНИСТРИРОВАНИЕ</span>
+            <h1>Пользователи</h1>
+            <p>Управление аккаунтами и ролями пользователей.</p>
+            <a href="/admin" class="cart-back">← Назад в панель</a>
+        </div>
+
+        <div class="users-list">
+
+            {% for item in users %}
+            <div class="admin-user-card">
+
+                <div class="admin-user-info">
+                    <span class="user-number">ПОЛЬЗОВАТЕЛЬ №{{ item.id }}</span>
+                    <h3>{{ item.name }}</h3>
+                    <p>Логин: {{ item.login }}</p>
+                    <p>Текущая роль: <strong>{{ item.role }}</strong></p>
+                </div>
+
+                <form action="/admin/change-role-page"
+                      method="post"
+                      class="role-form">
+
+                    <input type="hidden"
+                           name="login"
+                           value="{{ item.login }}">
+
+                    <label>Изменить роль</label>
+
+                    <select name="role" required>
+                        <option value="customer"
+                            {% if item.role == "customer" %}selected{% endif %}>
+                            Покупатель
+                        </option>
+
+                        <option value="manager"
+                            {% if item.role == "manager" %}selected{% endif %}>
+                            Менеджер
+                        </option>
+
+                        <option value="admin"
+                            {% if item.role == "admin" %}selected{% endif %}>
+                            Администратор
+                        </option>
+                    </select>
+
+                    <button type="submit" class="btn">
+                        Сохранить роль
+                    </button>
+
+                </form>
+
+            </div>
+            {% else %}
+                <p>Пользователей пока нет.</p>
+            {% endfor %}
+
+        </div>
+
+    </div>
+</section>
+{% endblock %}

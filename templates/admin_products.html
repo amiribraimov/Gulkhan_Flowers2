@@ -1,0 +1,101 @@
+
+{% extends "base.html" %}
+
+{% block title %}Управление товарами | Gulkhan Flowers{% endblock %}
+
+{% block content %}
+<section class="admin-products-page">
+    <div class="container">
+
+        <div class="admin-heading">
+            <span class="section-subtitle">АДМИНИСТРИРОВАНИЕ</span>
+            <h1>Управление товарами</h1>
+            <p>Добавляйте и редактируйте товары магазина.</p>
+            <a href="/admin" class="cart-back">← Назад в панель</a>
+        </div>
+
+        <div class="admin-form-card">
+            <h2>Добавить новый товар</h2>
+
+            <form action="/admin/add-product-page"
+                  method="post"
+                  class="admin-product-form">
+
+                <label>Название</label>
+                <input type="text" name="name" required>
+
+                <label>Категория</label>
+                <input type="text" name="category" required>
+
+                <label>Цвета через запятую</label>
+                <input type="text" name="color"
+                       placeholder="Белая, Розовая" required>
+
+                <label>Цена</label>
+                <input type="number" name="price"
+                       min="1" step="0.01" required>
+
+                <label>Описание</label>
+                <textarea name="description" rows="3"></textarea>
+
+                <button type="submit" class="btn">
+                    Добавить товар
+                </button>
+
+            </form>
+        </div>
+
+        <h2 class="admin-list-title">Список товаров</h2>
+
+        {% for product in products %}
+        <div class="admin-product-card">
+
+            <form action="/admin/edit-product-page/{{ product.id }}"
+                  method="post"
+                  class="admin-product-form">
+
+                <h3>{{ product.name }}</h3>
+
+                <label>Название</label>
+                <input type="text" name="name"
+                       value="{{ product.name }}" required>
+
+                <label>Категория</label>
+                <input type="text" name="category"
+                       value="{{ product.category }}" required>
+
+                <label>Цвета</label>
+                <input type="text" name="color"
+                       value="{{ product.color }}" required>
+
+                <label>Цена</label>
+                <input type="number" name="price"
+                       value="{{ product.price }}"
+                       min="1" step="0.01" required>
+
+                <label>Описание</label>
+                <textarea name="description" rows="3">{{ product.description or "" }}</textarea>
+
+                <button type="submit" class="btn">
+                    Сохранить изменения
+                </button>
+
+            </form>
+
+            <form action="/admin/delete-product-page/{{ product.id }}"
+                  method="post">
+
+                <button type="submit" class="cart-delete">
+                    Удалить товар
+                </button>
+
+            </form>
+
+        </div>
+        {% else %}
+            <p>Товаров пока нет.</p>
+        {% endfor %}
+
+    </div>
+</section>
+{% endblock %}

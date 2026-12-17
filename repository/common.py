@@ -44,11 +44,9 @@ def get_current_user(
 ):
     token = None
 
-    # Проверка Bearer-токена
     if credentials is not None:
         token = credentials.credentials
 
-    # Если токена нет, проверяем Cookie
     if token is None:
         token = request.cookies.get("access_token")
 
@@ -61,7 +59,11 @@ def get_current_user(
     user_id = active_users[token]
 
     user = db_execute(
-        "SELECT id, name, login, role FROM users WHERE id = %s",
+        """
+        SELECT id, name, login, role, is_banned
+        FROM users
+        WHERE id = %s
+        """,
         (user_id,),
         fetch="one"
     )
@@ -69,6 +71,10 @@ def get_current_user(
     if user is None:
         del active_users[token]
         raise HTTPException(401, "Пользователь не найден!")
+
+    if user[4]:
+        del active_users[token]
+        raise HTTPException(403, "Ваш аккаунт заблокирован!")
 
     return {
         "id": user[0],

@@ -1,94 +1,46 @@
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Каталог | Gulkhan Flowers</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
+{% block title %}Каталог — Gulkhan Flowers{% endblock %}
 
-<header class="header">
-    <div class="logo">Gulkhan Flowers</div>
+{% block content %}
+<section class="section">
+    <div class="container">
+        <h1 class="section-title">Каталог букетов</h1>
+        <p class="section-subtitle">Выберите букет для любого случая</p>
 
-    <nav>
-        <a href="/">Главная</a>
-        <a href="/catalog">Каталог</a>
-        <a href="/bouquet-builder">Конструктор</a>
-        <a href="/cart-page">Корзина</a>
-        <a href="/orders-page">Мои заказы</a>
-    </nav>
-</header>
+        <div class="catalog-layout">
+            <aside class="filters">
+                <h3>Категории</h3>
+                <a href="/catalog" class="active">Все букеты</a>
+                <a href="/catalog?category=roses">Розы</a>
+                <a href="/catalog?category=tulips">Тюльпаны</a>
+                <a href="/catalog?category=peonies">Пионы</a>
+                <a href="/catalog?category=mix">Авторские букеты</a>
+            </aside>
 
-<main class="catalog">
-    <h1>Наш каталог</h1>
-    <p>Выберите цветы для своего букета</p>
+            <div class="products-grid">
+                <!-- Заглушки. Потом сюда подставим товары из базы -->
+                <article class="product-card">
+                    <img class="product-image" src="/static/images/bouquet-1.jpg" alt="Букет">
+                    <div class="product-info">
+                        <h3 class="product-name">Нежность</h3>
+                        <p class="product-description">Розовые розы</p>
+                        <div class="product-price">250 000 сум</div>
+                        <a href="/product/1" class="btn btn-small">Подробнее</a>
+                    </div>
+                </article>
 
-    <div class="products">
-
-        {% for product in products %}
-        <div class="product-card">
-
-            {% if product.image %}
-                <img src="{{ product.image }}" alt="{{ product.name }}">
-            {% else %}
-                <div class="no-image">Gulkhan Flowers</div>
-            {% endif %}
-
-            <h2>{{ product.name }}</h2>
-
-            <p>{{ product.description }}</p>
-
-            <p class="price">
-                {{ product.price }} ₸
-            </p>
-
-            <form action="/cart-page/add" method="post">
-
-                <input
-                    type="hidden"
-                    name="product_id"
-                    value="{{ product.id }}"
-                >
-
-                <label>Выберите цвет:</label>
-
-                <select name="color" required>
-                    {% for color in product.colors %}
-                        <option value="{{ color }}">
-                            {{ color }}
-                        </option>
-                    {% endfor %}
-                </select>
-
-                <label>Количество:</label>
-
-                <input
-                    type="number"
-                    name="quantity"
-                    value="1"
-                    min="1"
-                    required
-                >
-
-                <button type="submit">
-                    Добавить в корзину
-                </button>
-
-            </form>
-
+                <article class="product-card">
+                    <img class="product-image" src="/static/images/bouquet-2.jpg" alt="Букет">
+                    <div class="product-info">
+                        <h3 class="product-name">Весеннее утро</h3>
+                        <p class="product-description">Тюльпаны</p>
+                        <div class="product-price">180 000 сум</div>
+                        <a href="/product/2" class="btn btn-small">Подробнее</a>
+                    </div>
+                </article>
+            </div>
         </div>
-        {% else %}
-            <p>Пока нет доступных цветов.</p>
-        {% endfor %}
-
     </div>
-</main>
-
-<footer>
-    <p>© 2026 Gulkhan Flowers</p>
-</footer>
-
-</body>
-</html>
+</section>
+{% endblock %}

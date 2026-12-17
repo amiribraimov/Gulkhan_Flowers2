@@ -1,77 +1,129 @@
 
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Корзина | Gulkhan Flowers</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
+{% extends "base.html" %}
 
-<header>
-    <h1>Gulkhan Flowers</h1>
-    <nav>
-        <a href="/">Главная</a>
-        <a href="/catalog">Каталог</a>
-        <a href="/bouquet-builder">Конструктор</a>
-        <a href="/cart-page">Корзина</a>
-        <a href="/orders-page">Мои заказы</a>
-    </nav>
-</header>
+{% block title %}Корзина — Gulkhan Flowers{% endblock %}
 
-<main class="container">
-    <h2>Моя корзина</h2>
+{% block content %}
+<section class="cart-page">
+    <div class="container">
 
-    {% if items %}
+        <div class="cart-heading">
+            <span class="section-subtitle">ВАШ ВЫБОР</span>
+            <h1 class="section-title">Корзина</h1>
+            <p>Все цветы, которые вы выбрали, собраны здесь.</p>
+        </div>
 
-        {% for item in items %}
-            <div class="cart-item">
-                <h3>{{ item.flower }}</h3>
+        {% if items %}
 
-                <p>Цвет: {{ item.color }}</p>
-                <p>Цена: {{ item.price }} ₸</p>
+        <div class="cart-layout">
 
-                <form action="/cart-page/change/{{ item.cart_item_id }}" method="post">
-                    <label>Количество:</label>
+            <div class="cart-products">
+
+                {% for item in items %}
+                <div class="cart-product-card">
+
+                    <div class="cart-product-info">
+                        <div class="cart-flower-icon">✿</div>
+
+                        <div>
+                            <h3>{{ item.flower }}</h3>
+                            <p>Оттенок: {{ item.color }}</p>
+                            <span>{{ "{:,.0f}".format(item.price).replace(",", " ") }} ₸ / шт.</span>
+                        </div>
+                    </div>
+
+                    <div class="cart-product-actions">
+
+                        <form action="/cart-page/change/{{ item.cart_item_id }}"
+                              method="post"
+                              class="cart-quantity-form">
+
+                            <label>Количество</label>
+
+                            <input
+                                type="number"
+                                name="quantity"
+                                value="{{ item.quantity }}"
+                                min="1"
+                                required
+                            >
+
+                            <button type="submit" class="btn-small">
+                                Обновить
+                            </button>
+                        </form>
+
+                        <div class="cart-item-total">
+                            <span>Сумма</span>
+                            <strong>
+                                {{ "{:,.0f}".format(item.total_price).replace(",", " ") }} ₸
+                            </strong>
+                        </div>
+
+                        <form action="/cart-page/delete/{{ item.cart_item_id }}"
+                              method="post">
+
+                            <button type="submit" class="cart-delete">
+                                Удалить
+                            </button>
+                        </form>
+
+                    </div>
+                </div>
+                {% endfor %}
+
+            </div>
+
+            <aside class="cart-summary">
+                <h2>Ваш заказ</h2>
+
+                <div class="cart-summary-row">
+                    <span>Количество позиций</span>
+                    <span>{{ items|length }}</span>
+                </div>
+
+                <div class="cart-summary-total">
+                    <span>Итого</span>
+                    <strong>
+                        {{ "{:,.0f}".format(total_price).replace(",", " ") }} ₸
+                    </strong>
+                </div>
+
+                <form action="/orders/create-page" method="post">
+                    <label for="phone">Номер телефона</label>
                     <input
-                        type="number"
-                        name="quantity"
-                        value="{{ item.quantity }}"
-                        min="1"
+                        type="tel"
+                        id="phone"
+                        name="phone"
+                        placeholder="+7 777 123 45 67"
                         required
                     >
-                    <button type="submit">Изменить</button>
+
+                    <button type="submit" class="btn cart-checkout">
+                        Оформить заказ
+                    </button>
                 </form>
 
-                <p>Стоимость: {{ item.total_price }} ₸</p>
+                <a href="/catalog" class="cart-back">
+                    ← Продолжить покупки
+                </a>
+            </aside>
 
-                <form action="/cart-page/delete/{{ item.cart_item_id }}" method="post">
-                    <button type="submit">Удалить</button>
-                </form>
-            </div>
-        {% endfor %}
+        </div>
 
-        <h2>Итого: {{ total_price }} ₸</h2>
+        {% else %}
 
-        <form action="/orders/create-page" method="post">
-            <label>Номер телефона:</label>
-            <input
-                type="tel"
-                name="phone"
-                placeholder="+7 700 000 00 00"
-                required
-            >
-            <button type="submit">Оформить заказ</button>
-        </form>
+        <div class="cart-empty">
+            <div class="cart-empty-icon">✿</div>
+            <h2>Ваша корзина пока пуста</h2>
+            <p>Добавьте понравившиеся цветы из каталога.</p>
+            <a href="/catalog" class="btn">
+                Перейти в каталог
+            </a>
+        </div>
 
-    {% else %}
+        {% endif %}
 
-        <p>Корзина пока пустая.</p>
-        <a href="/catalog">Перейти в каталог</a>
-
-    {% endif %}
-
-</main>
-
-</body>
-</html>
+    </div>
+</section>
+{% endblock %}

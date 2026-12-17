@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Заказ №{{ order.order_id }} | Gulkhan Flowers{% endblock %}
+
+{% block content %}
+
+<section class="order-details-page">
+
+    <div class="order-details-heading">
+        <span class="section-label">ORDER INFORMATION</span>
+        <h1>Заказ №{{ order.order_id }}</h1>
+        <p>Подробная информация о вашей покупке.</p>
+    </div>
+
+    <div class="order-details-card">
+
+        <div class="details-top">
+            <div>
+                <span class="details-label">Статус заказа</span>
+                <span class="order-status
+                    {% if order.status == 'Выполнен' %}status-completed
+                    {% elif order.status == 'Отменён' %}status-cancelled
+                    {% elif order.status == 'В доставке' %}status-delivery
+                    {% else %}status-pending{% endif %}">
+                    {{ order.status }}
+                </span>
+            </div>
+
+            <div class="details-date">
+                <span class="details-label">Дата оформления</span>
+                <strong>
+                    {{ order.created_at.strftime("%d.%m.%Y · %H:%M") if order.created_at else "Не указана" }}
+                </strong>
+            </div>
+        </div>
+
+        <div class="details-section">
+            <h2>Информация о покупателе</h2>
+
+            <div class="details-info-grid">
+                <div>
+                    <span>Имя</span>
+                    <strong>{{ order.customer_name }}</strong>
+                </div>
+
+                <div>
+                    <span>Телефон</span>
+                    <strong>{{ order.phone }}</strong>
+                </div>
+            </div>
+        </div>
+
+        {% if order.products %}
+
+        <div class="details-section">
+            <h2>Цветы в заказе</h2>
+
+            {% for product in order.products %}
+
+            <div class="details-product">
+                <div>
+                    <h3>{{ product.name }}</h3>
+                    <p>{{ product.color or "Цвет не указан" }}</p>
+                    <span>{{ product.quantity }} шт. × {{ "{:,.0f}".format(product.price).replace(",", " ") }} ₸</span>
+                </div>
+
+                <strong>
+                    {{ "{:,.0f}".format(product.price * product.quantity).replace(",", " ") }} ₸
+                </strong>
+            </div>
+
+            {% endfor %}
+        </div>
+
+        {% endif %}
+
+        {% if order.bouquets %}
+
+        <div class="details-section">
+            <h2>Букеты в заказе</h2>
+
+            {% for bouquet in order.bouquets %}
+
+            <div class="details-bouquet">
+                <h3>Букет №{{ bouquet.bouquet_id }}</h3>
+
+                {% for flower in bouquet.flowers %}
+
+                <div class="details-product">
+                    <div>
+                        <h3>{{ flower.name }}</h3>
+                        <p>{{ flower.color }} · {{ flower.quantity }} шт.</p>
+                    </div>
+
+                    <strong>
+                        {{ "{:,.0f}".format(flower.price * flower.quantity).replace(",", " ") }} ₸
+                    </strong>
+                </div>
+
+                {% endfor %}
+
+                <p class="details-bouquet-quantity">
+                    Количество букетов: {{ bouquet.quantity }}
+                </p>
+
+            </div>
+
+            {% endfor %}
+        </div>
+
+        {% endif %}
+
+        <div class="details-total">
+            <span>Итоговая стоимость</span>
+            <strong>
+                {{ "{:,.0f}".format(order.total_price).replace(",", " ") }} ₸
+            </strong>
+        </div>
+
+    </div>
+
+    <div class="details-actions">
+        <a href="/orders-page" class="details-back-button">
+            ← Вернуться к заказам
+        </a>
+
+        <a href="/catalog" class="details-catalog-button">
+            Перейти в каталог
+        </a>
+    </div>
+
+</section>
+
+{% endblock %}

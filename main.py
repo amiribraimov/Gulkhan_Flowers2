@@ -1,9 +1,9 @@
 
 from fastapi import FastAPI, Request
-from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from fastapi.staticfiles import StaticFiles
 
-from repository.common import db_execute
+from repository.common import db_execute, active_users
 
 from modules.auth import router as auth_router
 from admin.admin import router as admin_router
@@ -15,11 +15,41 @@ from modules.orders import router as orders_router
 
 app = FastAPI(title="Gulkhan Flowers")
 
-# Подключение CSS
+templates = Jinja2Templates(directory="templates")
+
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
-# Подключение HTML
-templates = Jinja2Templates(directory="templates")
+
+# Получение пользователя для отображения меню
+@app.middleware("http")
+async def user_middleware(request: Request, call_next):
+    request.state.user = None
+
+    token = request.cookies.get("access_token")
+
+    if token and token in active_users:
+        user_id = active_users[token]
+
+        user = db_execute(
+            """
+            SELECT id, name, login, role, is_banned
+            FROM users
+            WHERE id = %s
+            """,
+            (user_id,),
+            fetch="one"
+        )
+
+        if user and not user[4]:
+            request.state.user = {
+                "id": user[0],
+                "name": user[1],
+                "login": user[2],
+                "role": user[3]
+            }
+
+    response = await call_next(request)
+    return response
 
 
 # Подключение маршрутов
@@ -45,9 +75,15 @@ def home(request: Request):
 # Проверка базы данных
 @app.get("/test-db")
 def test_db():
-    result = db_execute("SELECT 1", fetch="one")
+    result = db_execute(
+        "SELECT 1",
+        fetch="one"
+    )
 
-    return {
-        "message": "База данных подключена!",
-        "result": result[0]
-    }
+    return {"database": result[0]}
+
+
+# Проверка сервера
+@app.get("/health")
+def health():
+    return {"message": "Gulkhan Flowers работает!"}
