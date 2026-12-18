@@ -757,8 +757,7 @@
 
         /* Пустые состояния */
         .empty {
-            padding: 52px 24px;
-            background: var(--bg-surface);
+            padding: 52px 24px;background: var(--bg-surface);
             border: 1px dashed var(--border-strong);
             border-radius: var(--radius-lg);
             color: var(--text-secondary);
@@ -858,11 +857,7 @@
             width: 230px;
             height: 230px;
             border-radius: 50%;
-            background: conic-gradient(
-                #10b981 0% {{ (analytics.completed_percent if analytics is defined else 33) }}%,
-                #ef4444 {{ (analytics.completed_percent if analytics is defined else 33) }}% {{ ((analytics.completed_percent + analytics.cancelled_percent) if analytics is defined else 66) }}%,
-                #3b82f6 {{ ((analytics.completed_percent + analytics.cancelled_percent) if analytics is defined else 66) }}% 100%
-            );
+            background: conic-gradient(#10b981 0% 33%, #ef4444 33% 66%, #3b82f6 66% 100%);
         }
 
         .donut-chart::after {
@@ -1511,8 +1506,7 @@
                                         {% if item.image %}
                                             <img class="cart-image" src="{{ item.image }}" alt="{{ item.flower }}">
                                         {% else %}
-                                            <div class="cart-image" style="background:var(--bg-soft);display:flex;align-items:center;justify-content:center;font-size:24px;">💐</div>
-                                        {% endif %}
+                                            <div class="cart-image" style="background:var(--bg-soft);display:flex;align-items:center;justify-content:center;font-size:24px;">💐</div>{% endif %}
                                         <div>
                                             <strong>{{ item.flower }}</strong>
                                             {% if not item.available %}
@@ -1966,6 +1960,15 @@
                 </div>
                 <a href="/admin/analytics-page" class="button">Открыть аналитику →</a>
             </div>
+
+            <div class="feature">
+                <div>
+                    <div class="feature-icon">💾</div>
+                    <h3>Резервная копия БД</h3>
+                    <p>Скачать полный бэкап всех таблиц базы данных (SQL + JSON) одним нажатием.</p>
+                </div>
+                <a href="/admin/backup-db" class="button button-dark">Скачать бэкап БД ↓</a>
+            </div>
         </div>
 
     {% elif request.url.path == "/admin/analytics-page" %}
@@ -2004,7 +2007,7 @@
             <h3 class="section-title" style="font-size:28px;">Распределение статусов</h3>
 
             <div class="analytics-chart">
-                <div class="donut-chart">
+                <div class="donut-chart" id="analyticsDonut" data-completed="{{ analytics.completed_percent if analytics is defined else 33 }}" data-cancelled="{{ analytics.cancelled_percent if analytics is defined else 33 }}">
                     <div class="chart-center">
                         <strong>{{ analytics.total }}</strong>
                         <span>Заказов</span>
@@ -2244,5 +2247,15 @@
     </div>
 </footer>
 
+<script>
+    (function () {
+        const donut = document.getElementById('analyticsDonut');
+        if (!donut) return;
+        const c = parseFloat(donut.dataset.completed || '33') || 0;
+        const x = parseFloat(donut.dataset.cancelled || '33') || 0;
+        const mid = Math.min(100, c + x);
+        donut.style.background = `conic-gradient(#10b981 0% ${c}%, #ef4444 ${c}% ${mid}%, #3b82f6 ${mid}% 100%)`;
+    })();
+</script>
 </body>
 </html>

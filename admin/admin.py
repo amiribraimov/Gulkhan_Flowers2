@@ -1,14 +1,59 @@
 
+import io
+import json
+import zipfile
+from datetime import datetime, date
+from decimal import Decimal
 from typing import Literal
 
+from psycopg2 import IntegrityError
+
 from fastapi import APIRouter, HTTPException, Depends, Request, Form
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel, Field
 
 from repository.common import db_execute, require_roles
+from repository.database import get_connection
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
+
+
+class ProductPayload(BaseModel):
+    name: str = Field(..., min_length=1)
+    category: str = Field(..., min_length=1)
+    color: str = Field(..., min_length=1)
+    price: float = Field(..., gt=0)
+    description: str = ""
+    image: str = ""
+
+
+# Преобразование данных для JSON
+def _serialize_val(val):
+    if isinstance(val, (datetime, date)):
+        return val.isoformat()
+    if isinstance(val, Decimal):
+        return float(val)
+    return val
+
+
+# Преобразование данных для SQL
+def _sql_literal(val):
+    if val is None:
+        return "NULL"
+
+    if isinstance(val, bool):
+        return "TRUE" if val else "FALSE"
+
+    if isinstance(val, (int, float, Decimal)):
+        return str(val)
+
+    if isinstance(val, (datetime, date)):
+        return f"'{val.isoformat()}'"
+
+    escaped = str(val).replace("'", "''")
+    return f"'{escaped}'"
 
 
 # Главная панель администратора
@@ -17,18 +62,138 @@ def admin_panel(request: Request, user=Depends(require_roles("admin"))):
     return templates.TemplateResponse(
         request=request,
         name="interface.html",
-        context={"user": user, "error": None}
+        context={
+            "request": request,
+            "page": "admin",
+            "user": user,
+            "error": None,
+            "message": None,
+        },
     )
+
+
+# Резервная копия базы данных
+@router.get("/admin/backup-db")
+def backup_database(user=Depends(require_roles("admin"))):
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute("""
+            SELECT table_name
+            FROM information_schema.tables
+            WHERE table_schema = 'public'
+            AND table_type = 'BASE TABLE'
+            ORDER BY table_name
+        """)
+
+        tables = [row[0] for row in cursor.fetchall()]
+
+        backup = {
+            "created_at": datetime.now().isoformat(),
+            "database": "gulkhan_flowers",
+            "tables": {}
+        }
+
+        sql = [
+            "-- Gulkhan Flowers backup",
+            "BEGIN;"
+        ]
+
+        for table in tables:
+            cursor.execute(f'SELECT * FROM "{table}"')
+
+            columns = [
+                desc[0] for desc in cursor.description
+            ]
+
+            rows = cursor.fetchall()
+
+            backup["tables"][table] = [
+                {
+                    col: _serialize_val(value)
+                    for col, value in zip(columns, row)
+                }
+                for row in rows
+            ]
+
+            sql.append(f"-- Table: {table}")
+
+            if rows:
+                col_names = ", ".join(
+                    f'"{col}"' for col in columns
+                )
+
+                for row in rows:
+                    values = ", ".join(
+                        _sql_literal(value) for value in row
+                    )
+
+                    sql.append(
+                        f'INSERT INTO "{table}" ({col_names}) '
+                        f'VALUES ({values}) ON CONFLICT DO NOTHING;'
+                    )
+
+        sql.append("COMMIT;")
+
+        buffer = io.BytesIO()
+
+        with zipfile.ZipFile(
+            buffer,
+            "w",
+            zipfile.ZIP_DEFLATED
+        ) as archive:
+
+            archive.writestr(
+                "backup.sql",
+                "\n".join(sql)
+            )
+
+            archive.writestr(
+                "backup.json",
+                json.dumps(
+                    backup,
+                    ensure_ascii=False,
+                    indent=2
+                )
+            )
+
+        buffer.seek(0)
+
+        filename = (
+            "gulkhan_backup_"
+            + datetime.now().strftime("%Y%m%d_%H%M%S")
+            + ".zip"
+        )
+
+        return StreamingResponse(
+            buffer,
+            media_type="application/zip",
+            headers={
+                "Content-Disposition":
+                f'attachment; filename="{filename}"'
+            }
+        )
+
+    finally:
+        cursor.close()
+        conn.close()
 
 
 # Получение пользователей
 def load_users():
     users = db_execute(
         "SELECT id, name, login, role FROM users ORDER BY id",
-        fetch="all"
-    )
+        fetch="all",
+    ) or []
+
     return [
-        {"id": u[0], "name": u[1], "login": u[2], "role": u[3]}
+        {
+            "id": u[0],
+            "name": u[1],
+            "login": u[2],
+            "role": u[3]
+        }
         for u in users
     ]
 
@@ -43,7 +208,7 @@ def update_role(login, role, user):
     target = db_execute(
         "SELECT id FROM users WHERE login = %s",
         (login,),
-        fetch="one"
+        fetch="one",
     )
 
     if target is None:
@@ -55,7 +220,7 @@ def update_role(login, role, user):
     db_execute(
         "UPDATE users SET role = %s WHERE login = %s",
         (role, login),
-        commit=True
+        commit=True,
     )
 
 
@@ -63,7 +228,7 @@ def update_role(login, role, user):
 def change_role(
     login: str,
     role: Literal["admin", "manager", "customer"],
-    user=Depends(require_roles("admin"))
+    user=Depends(require_roles("admin")),
 ):
     update_role(login, role, user)
     return {"message": "Роль пользователя изменена!"}
@@ -73,11 +238,12 @@ def change_role(
 def load_products():
     products = db_execute(
         """
-        SELECT id, name, category, color, price, description
-        FROM products ORDER BY id
+        SELECT id, name, category, color, price, description, image
+        FROM products
+        ORDER BY id
         """,
-        fetch="all"
-    )
+        fetch="all",
+    ) or []
 
     return [
         {
@@ -86,7 +252,8 @@ def load_products():
             "category": p[2],
             "color": p[3],
             "price": float(p[4]),
-            "description": p[5]
+            "description": p[5],
+            "image": p[6],
         }
         for p in products
     ]
@@ -98,38 +265,52 @@ def get_products(user=Depends(require_roles("admin"))):
 
 
 # Добавление товара
-def add_product(name, category, color, price, description=""):
+def add_product(name, category, color, price, description="", image=""):
     if not name.strip() or not category.strip() or not color.strip():
         raise HTTPException(400, "Заполните обязательные поля!")
 
     if price <= 0:
         raise HTTPException(400, "Цена должна быть больше нуля!")
 
+    clean_image = image.strip() or None
+
     db_execute(
         """
-        INSERT INTO products (name, category, color, price, description)
-        VALUES (%s, %s, %s, %s, %s)
+        INSERT INTO products
+        (name, category, color, price, description, image)
+        VALUES (%s, %s, %s, %s, %s, %s)
         """,
-        (name, category, color, price, description),
-        commit=True
+        (
+            name.strip(),
+            category.strip(),
+            color.strip(),
+            price,
+            description.strip(),
+            clean_image,
+        ),
+        commit=True,
     )
 
 
 @router.post("/admin/add-product")
 def add_product_route(
-    name: str,
-    category: str,
-    color: str,
-    price: float,
-    description: str = "",
-    user=Depends(require_roles("admin"))
+    payload: ProductPayload,
+    user=Depends(require_roles("admin")),
 ):
-    add_product(name, category, color, price, description)
+    add_product(
+        payload.name,
+        payload.category,
+        payload.color,
+        payload.price,
+        payload.description,
+        payload.image,
+    )
+
     return {"message": "Товар добавлен!"}
 
 
 # Изменение товара
-def edit_product(product_id, name, category, color, price, description=""):
+def edit_product(product_id, name, category, color, price, description="", image=""):
     if not name.strip() or not category.strip() or not color.strip():
         raise HTTPException(400, "Заполните обязательные поля!")
 
@@ -139,35 +320,50 @@ def edit_product(product_id, name, category, color, price, description=""):
     product = db_execute(
         "SELECT id FROM products WHERE id = %s",
         (product_id,),
-        fetch="one"
+        fetch="one",
     )
 
     if product is None:
         raise HTTPException(404, "Товар не найден!")
 
+    clean_image = image.strip() or None
+
     db_execute(
         """
         UPDATE products
         SET name = %s, category = %s, color = %s,
-            price = %s, description = %s
+            price = %s, description = %s, image = %s
         WHERE id = %s
         """,
-        (name, category, color, price, description, product_id),
-        commit=True
+        (
+            name.strip(),
+            category.strip(),
+            color.strip(),
+            price,
+            description.strip(),
+            clean_image,
+            product_id,
+        ),
+        commit=True,
     )
 
 
 @router.put("/admin/edit-product/{product_id}")
 def edit_product_route(
     product_id: int,
-    name: str,
-    category: str,
-    color: str,
-    price: float,
-    description: str = "",
-    user=Depends(require_roles("admin"))
+    payload: ProductPayload,
+    user=Depends(require_roles("admin")),
 ):
-    edit_product(product_id, name, category, color, price, description)
+    edit_product(
+        product_id,
+        payload.name,
+        payload.category,
+        payload.color,
+        payload.price,
+        payload.description,
+        payload.image,
+    )
+
     return {"message": "Товар изменён!"}
 
 
@@ -176,21 +372,32 @@ def remove_product(product_id):
     product = db_execute(
         "SELECT id FROM products WHERE id = %s",
         (product_id,),
-        fetch="one"
+        fetch="one",
     )
 
     if product is None:
         raise HTTPException(404, "Товар не найден!")
 
-    db_execute(
-        "DELETE FROM products WHERE id = %s",
-        (product_id,),
-        commit=True
-    )
+    try:
+        db_execute(
+            "DELETE FROM products WHERE id = %s",
+            (product_id,),
+            commit=True,
+        )
+
+    except IntegrityError:
+        db_execute(
+            "UPDATE products SET available = FALSE WHERE id = %s",
+            (product_id,),
+            commit=True,
+        )
 
 
 @router.delete("/admin/delete-product/{product_id}")
-def delete_product(product_id: int, user=Depends(require_roles("admin"))):
+def delete_product(
+    product_id: int,
+    user=Depends(require_roles("admin"))
+):
     remove_product(product_id)
     return {"message": "Товар удалён!"}
 
@@ -202,10 +409,13 @@ def products_page(request: Request, user=Depends(require_roles("admin"))):
         request=request,
         name="interface.html",
         context={
+            "request": request,
+            "page": "admin_products",
             "user": user,
             "products": load_products(),
-            "error": None
-        }
+            "error": None,
+            "message": None,
+        },
     )
 
 
@@ -217,9 +427,10 @@ def add_product_page(
     color: str = Form(...),
     price: float = Form(...),
     description: str = Form(""),
-    user=Depends(require_roles("admin"))
+    image: str = Form(""),
+    user=Depends(require_roles("admin")),
 ):
-    add_product(name, category, color, price, description)
+    add_product(name, category, color, price, description, image)
     return RedirectResponse("/admin/products-page", status_code=303)
 
 
@@ -232,9 +443,10 @@ def edit_product_page(
     color: str = Form(...),
     price: float = Form(...),
     description: str = Form(""),
-    user=Depends(require_roles("admin"))
+    image: str = Form(""),
+    user=Depends(require_roles("admin")),
 ):
-    edit_product(product_id, name, category, color, price, description)
+    edit_product(product_id, name, category, color, price, description, image)
     return RedirectResponse("/admin/products-page", status_code=303)
 
 
@@ -252,10 +464,13 @@ def users_page(request: Request, user=Depends(require_roles("admin"))):
         request=request,
         name="interface.html",
         context={
+            "request": request,
+            "page": "admin_users",
             "user": user,
             "users": load_users(),
-            "error": None
-        }
+            "error": None,
+            "message": None,
+        },
     )
 
 
@@ -264,7 +479,7 @@ def users_page(request: Request, user=Depends(require_roles("admin"))):
 def change_role_page(
     login: str = Form(...),
     role: Literal["admin", "manager", "customer"] = Form(...),
-    user=Depends(require_roles("admin"))
+    user=Depends(require_roles("admin")),
 ):
     update_role(login, role, user)
     return RedirectResponse("/admin/users-page", status_code=303)
@@ -284,7 +499,7 @@ def analytics_page(request: Request, user=Depends(require_roles("admin"))):
             COALESCE(SUM(total_price) FILTER (WHERE status = 'Выполнен'), 0)
         FROM orders
         """,
-        fetch="one"
+        fetch="one",
     )
 
     total, new_orders, processing, delivery, completed, cancelled, revenue = result
@@ -303,11 +518,18 @@ def analytics_page(request: Request, user=Depends(require_roles("admin"))):
         "revenue": float(revenue),
         "completed_percent": percent(completed),
         "cancelled_percent": percent(cancelled),
-        "active_percent": percent(active)
+        "active_percent": percent(active),
     }
 
     return templates.TemplateResponse(
         request=request,
         name="interface.html",
-        context={"user": user, "analytics": analytics, "error": None}
+        context={
+            "request": request,
+            "page": "admin_analytics",
+            "user": user,
+            "analytics": analytics,
+            "error": None,
+            "message": None,
+        },
     )
