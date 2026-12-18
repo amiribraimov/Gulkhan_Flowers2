@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from repository.common import db_execute, require_roles, revoke_user_sessions
+from repository.common import db_execute, require_roles
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
@@ -255,7 +255,6 @@ def ban_user_page(
     if updated == 0:
         raise HTTPException(status_code=404, detail="Клиент не найден!")
 
-    revoke_user_sessions(user_id)
     return RedirectResponse("/manager#users", status_code=303)
 
 
