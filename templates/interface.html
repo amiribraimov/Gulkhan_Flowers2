@@ -29,12 +29,12 @@
         }
 
         .header {
-            background: white;
-            padding: 18px 5%;
-            border-bottom: 1px solid #f0e1e3;
             position: sticky;
             top: 0;
             z-index: 10;
+            background: white;
+            padding: 18px 5%;
+            border-bottom: 1px solid #f0e1e3;
         }
 
         .header-inner {
@@ -72,25 +72,50 @@
             display: inline;
         }
 
+        .nav .auth-button {
+            display: inline-block;
+            padding: 10px 17px;
+            border-radius: 9px;
+            background: #a94d6c;
+            color: white;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .nav .auth-button:hover {
+            background: #843750;
+            color: white;
+        }
+
+        .nav .register-button {
+            background: #f1dce4;
+            color: #873c58;
+        }
+
+        .nav .register-button:hover {
+            background: #e6c3d0;
+            color: #873c58;
+        }
+
         .container {
             width: 90%;
             max-width: 1250px;
-            margin: 35px auto;
             min-height: 65vh;
+            margin: 35px auto;
         }
 
         .hero {
             min-height: 430px;
-            border-radius: 22px;
+            padding: 60px;
             display: flex;
             align-items: center;
-            padding: 60px;
+            border-radius: 22px;
+            color: white;
             background:
                 linear-gradient(90deg, rgba(65, 30, 42, .65), rgba(65, 30, 42, .05)),
                 url("https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=1600&q=85");
             background-size: cover;
             background-position: center;
-            color: white;
         }
 
         .hero-content {
@@ -120,17 +145,17 @@
 
         .section-description {
             color: #8d777e;
-            margin-bottom: 25px;
             line-height: 1.6;
+            margin-bottom: 25px;
         }
 
         .button {
             display: inline-block;
-            background: #b65376;
-            color: white;
+            padding: 12px 20px;
             border: none;
             border-radius: 9px;
-            padding: 12px 20px;
+            background: #b65376;
+            color: white;
             cursor: pointer;
             text-align: center;
         }
@@ -154,10 +179,13 @@
             gap: 25px;
         }
 
-        .card {
+        .card, .feature, .analytics-card {
             background: white;
             border: 1px solid #f0e2e5;
             border-radius: 16px;
+        }
+
+        .card {
             overflow: hidden;
             box-shadow: 0 5px 20px rgba(90, 40, 55, .06);
         }
@@ -173,33 +201,42 @@
         }
 
         .card p {
+            color: #78666d;
             line-height: 1.6;
             margin: 8px 0;
-            color: #78666d;
         }
 
         .card-image {
+            display: block;
             width: 100%;
             height: 245px;
             object-fit: cover;
-            display: block;
             background: #f7e8ec;
         }
 
+        .flower-card {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .flower-card .card-content {
+            flex: 1;
+        }
+
         .price {
+            color: #a74769;
             font-size: 21px;
             font-weight: bold;
-            color: #a74769;
             margin: 15px 0;
         }
 
         .form-box {
             max-width: 500px;
             margin: 40px auto;
+            padding: 30px;
             background: white;
             border: 1px solid #f0e2e5;
             border-radius: 17px;
-            padding: 30px;
             box-shadow: 0 5px 20px rgba(90, 40, 55, .05);
         }
 
@@ -215,9 +252,9 @@
 
         .form-group label {
             display: block;
+            margin-bottom: 8px;
             font-size: 14px;
             font-weight: bold;
-            margin-bottom: 8px;
         }
 
         .form-group input,
@@ -241,7 +278,6 @@
             width: 100%;
         }
 
-        /* Выбор оттенка */
         .color-options {
             display: flex;
             flex-wrap: wrap;
@@ -254,26 +290,25 @@
             flex-direction: column;
             align-items: center;
             gap: 8px;
-            cursor: pointer;
-            font-size: 13px;
-            color: #78666d;
             min-width: 55px;
+            color: #78666d;
+            font-size: 13px;
+            cursor: pointer;
         }
 
         .color-option input {
             position: absolute;
-            opacity: 0;
             width: 1px;
             height: 1px;
+            opacity: 0;
         }
 
         .color-circle {
             display: block;
             width: 35px;
             height: 35px;
-            border-radius: 50%;
             border: 2px solid #ddd;
-            transition: 0.2s;
+            border-radius: 50%;
         }
 
         .color-option input:checked + .color-circle {
@@ -286,68 +321,41 @@
             outline-offset: 4px;
         }
 
-        .color-circle.white {
-            background: #ffffff;
-            border-color: #aaa;
-        }
-
-        .color-circle.red {
-            background: #d62845;
-        }
-
-        .color-circle.pink {
-            background: #f3a6c0;
-        }
-
-        .color-circle.blue {
-            background: #78b9e8;
-        }
-
-        .color-circle.yellow {
-            background: #f5d547;
-        }
-
-        .color-circle.purple {
-            background: #a77bd1;
-        }
-
-        .color-circle.orange {
-            background: #f29b38;
-        }
-
-        .color-circle.green {
-            background: #69a875;
-        }
-
-        .color-circle.other {
-            background: #aaa;
-        }
+        .white { background: #fff; border-color: #aaa; }
+        .red { background: #d62845; }
+        .pink { background: #f3a6c0; }
+        .blue { background: #78b9e8; }
+        .yellow { background: #f5d547; }
+        .purple { background: #a77bd1; }
+        .orange { background: #f29b38; }
+        .green { background: #69a875; }
+        .other { background: #aaa; }
 
         .error-message {
+            padding: 14px;
+            margin-bottom: 20px;
+            border-radius: 9px;
             background: #ffe6e6;
             color: #b42318;
-            padding: 14px;
-            border-radius: 9px;
-            margin-bottom: 20px;
         }
 
         .table-wrapper {
             overflow-x: auto;
             background: white;
-            border-radius: 12px;
             border: 1px solid #f0e2e5;
+            border-radius: 12px;
         }
 
         table {
             width: 100%;
-            border-collapse: collapse;
             min-width: 600px;
+            border-collapse: collapse;
         }
 
         th, td {
             padding: 14px;
-            text-align: left;
             border-bottom: 1px solid #f0e2e5;
+            text-align: left;
         }
 
         th {
@@ -356,28 +364,26 @@
         }
 
         td input, td select {
+            max-width: 150px;
             padding: 9px;
             border: 1px solid #e8d4da;
             border-radius: 7px;
-            max-width: 150px;
         }
 
         .cart-image {
             width: 85px;
             height: 85px;
-            object-fit: cover;
             border-radius: 10px;
-            display: block;
-            background: #f7e8ec;
+            object-fit: cover;
         }
 
         .empty {
-            background: white;
             padding: 35px;
-            text-align: center;
+            background: white;
             border: 1px solid #f0e2e5;
             border-radius: 14px;
             color: #8d777e;
+            text-align: center;
         }
 
         .actions {
@@ -389,22 +395,20 @@
 
         .feature {
             padding: 28px;
-            background: white;
-            border: 1px solid #f0e2e5;
             border-radius: 15px;
         }
 
         .feature-icon {
-            font-size: 38px;
             margin-bottom: 15px;
+            font-size: 38px;
         }
 
         .footer {
-            background: #f6e6eb;
-            padding: 35px 15px;
             margin-top: 65px;
-            text-align: center;
+            padding: 35px 15px;
+            background: #f6e6eb;
             color: #805064;
+            text-align: center;
         }
 
         .footer p {
@@ -413,21 +417,12 @@
 
         .status {
             display: inline-block;
-            background: #f8e9ed;
-            color: #93445f;
             padding: 7px 12px;
             border-radius: 20px;
+            background: #f8e9ed;
+            color: #93445f;
             font-size: 13px;
             font-weight: bold;
-        }
-
-        .flower-card {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .flower-card .card-content {
-            flex: 1;
         }
 
         .muted {
@@ -443,55 +438,57 @@
         }
 
         .analytics-card {
-            background: white;
             padding: 25px;
-            border-radius: 15px;
-            border: 1px solid #f0e2e5;
             box-shadow: 0 5px 20px rgba(90, 40, 55, .05);
         }
 
         .analytics-card h3 {
+            margin-bottom: 12px;
             color: #8d777e;
             font-size: 15px;
-            margin-bottom: 12px;
         }
 
         .analytics-number {
+            color: #984663;
             font-size: 28px;
             font-weight: bold;
-            color: #984663;
         }
 
         .analytics-chart {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: center;
-            flex-wrap: wrap;
             gap: 45px;
-            background: white;
-            padding: 30px;
-            border-radius: 16px;
-            border: 1px solid #f0e2e5;
             margin-top: 25px;
+            padding: 30px;
+            background: white;
+            border: 1px solid #f0e2e5;
+            border-radius: 16px;
         }
 
         .donut-chart {
+            position: relative;
+            flex-shrink: 0;
             width: 230px;
             height: 230px;
             border-radius: 50%;
-            position: relative;
-            flex-shrink: 0;
+            background: conic-gradient(
+                #269b59 0% 33%,
+                #dc4545 33% 66%,
+                #397bd5 66% 100%
+            );
         }
 
         .donut-chart::after {
-            content: "";
             position: absolute;
-            width: 135px;
-            height: 135px;
-            background: white;
-            border-radius: 50%;
             top: 47px;
             left: 47px;
+            width: 135px;
+            height: 135px;
+            border-radius: 50%;
+            background: white;
+            content: "";
         }
 
         .chart-center {
@@ -505,13 +502,13 @@
 
         .chart-center strong {
             display: block;
-            font-size: 27px;
             color: #984663;
+            font-size: 27px;
         }
 
         .chart-center span {
-            font-size: 13px;
             color: #8d777e;
+            font-size: 13px;
         }
 
         .chart-legend {
@@ -529,14 +526,14 @@
         .legend-color {
             width: 14px;
             height: 14px;
-            border-radius: 4px;
             flex-shrink: 0;
+            border-radius: 4px;
         }
 
         .legend-value {
             margin-left: auto;
-            font-weight: bold;
             color: #49383d;
+            font-weight: bold;
         }
 
         @media (max-width: 750px) {
@@ -550,8 +547,8 @@
             }
 
             .hero {
-                padding: 35px 25px;
                 min-height: 350px;
+                padding: 35px 25px;
             }
 
             .hero h1 {
@@ -588,18 +585,20 @@
 
                 {% if request.state.user.role == "admin" %}
                     <a href="/admin">Админ</a>
+                    <a href="/staff/orders">Все заказы</a>
                 {% endif %}
 
                 {% if request.state.user.role == "manager" %}
                     <a href="/manager">Менеджер</a>
+                    <a href="/staff/orders">Все заказы</a>
                 {% endif %}
 
                 <form action="/logout-page" method="post">
                     <button class="button button-light" type="submit">Выйти</button>
                 </form>
             {% else %}
-                <a href="/login-page">Войти</a>
-                <a href="/register-page">Регистрация</a>
+                <a href="/login-page" class="auth-button">Войти</a>
+                <a href="/register-page" class="auth-button register-button">Регистрация</a>
             {% endif %}
         </nav>
     </div>
@@ -609,6 +608,16 @@
 
     {% if error %}
         <div class="error-message">{{ error }}</div>
+    {% endif %}
+
+    {% if request.query_params.get("message") == "login_required" or message == "login_required" %}
+        <div class="error-message">
+            Сначала войдите в аккаунт, чтобы пользоваться этой функцией.
+        </div>
+    {% endif %}
+
+    {% if message == "password_changed" %}
+        <div class="status" style="margin-bottom:20px;">Пароль успешно изменён.</div>
     {% endif %}
 
     {% if request.url.path == "/" %}
@@ -650,45 +659,90 @@
             </div>
         </section>
 
-    {% elif request.url.path == "/login-page" %}
+    {% elif request.url.path == "/login-page" or request.url.path == "/login" %}
 
         <div class="form-box">
             <h2>Вход в аккаунт</h2>
+
             <form action="/login-page" method="post">
                 <div class="form-group">
                     <label>Логин</label>
-                    <input type="text" name="login" required>
+                    <input type="text" name="login" required autocomplete="username">
                 </div>
+
                 <div class="form-group">
                     <label>Пароль</label>
-                    <input type="password" name="password" required>
+                    <input type="password" name="password" required autocomplete="current-password">
                 </div>
+
                 <button class="button" type="submit">Войти</button>
             </form>
+
             <p class="muted" style="text-align:center;margin-top:18px;">
+                <a href="/forgot-password">Забыли пароль?</a>
+            </p>
+
+            <p class="muted" style="text-align:center;margin-top:12px;">
                 Нет аккаунта? <a href="/register-page">Зарегистрироваться</a>
             </p>
         </div>
 
-    {% elif request.url.path == "/register-page" %}
+    {% elif request.url.path == "/forgot-password" %}
+
+        <div class="form-box">
+            <h2>Восстановление пароля</h2>
+
+            <form action="/forgot-password" method="post">
+                <div class="form-group">
+                    <label>Логин</label>
+                    <input type="text" name="login" required autocomplete="username">
+                </div>
+
+                <div class="form-group">
+                    <label>Новый пароль</label>
+                    <input type="password" name="new_password" minlength="8" required autocomplete="new-password">
+                </div>
+
+                <div class="form-group">
+                    <label>Повторите новый пароль</label>
+                    <input type="password" name="confirm_password" minlength="8" required autocomplete="new-password">
+                </div>
+
+                <button class="button" type="submit">Сохранить новый пароль</button>
+            </form>
+
+            <p class="muted" style="text-align:center;margin-top:18px;">
+                <a href="/login-page">Вернуться ко входу</a>
+            </p>
+        </div>
+
+    {% elif request.url.path == "/register-page" or request.url.path == "/register" %}
 
         <div class="form-box">
             <h2>Регистрация</h2>
+
             <form action="/register-page" method="post">
                 <div class="form-group">
                     <label>Имя</label>
-                    <input type="text" name="name" required>
+                    <input type="text" name="name" required minlength="2">
                 </div>
+
                 <div class="form-group">
                     <label>Логин</label>
-                    <input type="text" name="login" required>
+                    <input type="text" name="login" required minlength="3" autocomplete="username">
                 </div>
+
                 <div class="form-group">
                     <label>Пароль</label>
-                    <input type="password" name="password" minlength="8" required>
+                    <input type="password" name="password" minlength="8" required autocomplete="new-password">
                 </div>
+
                 <button class="button" type="submit">Создать аккаунт</button>
             </form>
+
+            <p class="muted" style="text-align:center;margin-top:18px;">
+                Уже есть аккаунт? <a href="/login-page">Войти</a>
+            </p>
         </div>
 
     {% elif request.url.path == "/catalog" %}
@@ -720,34 +774,14 @@
                                         {% if product.colors %}
                                             {% for color in product.colors %}
                                                 <label class="color-option">
-                                                    <input type="radio"
-                                                           name="color"
-                                                           value="{{ color }}"
-                                                           required
-                                                           {% if loop.first %}checked{% endif %}>
-
-                                                    <span class="color-circle
-                                                        {% if 'Бел' in color %}white
-                                                        {% elif 'Крас' in color %}red
-                                                        {% elif 'Роз' in color %}pink
-                                                        {% elif 'Голуб' in color or 'Син' in color %}blue
-                                                        {% elif 'Жёлт' in color or 'Желт' in color %}yellow
-                                                        {% elif 'Фиолет' in color or 'Лил' in color %}purple
-                                                        {% elif 'Оранж' in color %}orange
-                                                        {% elif 'Зел' in color %}green
-                                                        {% else %}other{% endif %}">
-                                                    </span>
-
+                                                    <input type="radio" name="color" value="{{ color }}" required {% if loop.first %}checked{% endif %}>
+                                                    <span class="color-circle {% if 'Бел' in color %}white{% elif 'Крас' in color %}red{% elif 'Роз' in color %}pink{% elif 'Голуб' in color or 'Син' in color %}blue{% elif 'Жёлт' in color or 'Желт' in color %}yellow{% elif 'Фиолет' in color or 'Лил' in color %}purple{% elif 'Оранж' in color %}orange{% elif 'Зел' in color %}green{% else %}other{% endif %}"></span>
                                                     <span>{{ color }}</span>
                                                 </label>
                                             {% endfor %}
                                         {% else %}
                                             <label class="color-option">
-                                                <input type="radio"
-                                                       name="color"
-                                                       value="{{ product.color }}"
-                                                       checked
-                                                       required>
+                                                <input type="radio" name="color" value="{{ product.color }}" checked required>
                                                 <span class="color-circle other"></span>
                                                 <span>{{ product.color }}</span>
                                             </label>
@@ -779,10 +813,7 @@
             <div class="grid">
                 {% for bouquet in ready_bouquets %}
                     <div class="card flower-card">
-                        <img class="card-image"
-                             src="{{ bouquet[4] or '/static/images/no-image.jpg' }}"
-                             alt="{{ bouquet[1] }}"
-                             loading="lazy">
+                        <img class="card-image" src="{{ bouquet[4] or '/static/images/no-image.jpg' }}" alt="{{ bouquet[1] }}" loading="lazy">
 
                         <div class="card-content">
                             <h3>{{ bouquet[1] }}</h3>
@@ -791,10 +822,12 @@
 
                             <form action="/ready-bouquets/add" method="post">
                                 <input type="hidden" name="bouquet_id" value="{{ bouquet[0] }}">
+
                                 <div class="form-group">
                                     <label>Количество</label>
                                     <input type="number" name="quantity" value="1" min="1" required>
                                 </div>
+
                                 <button class="button" type="submit">Добавить в корзину</button>
                             </form>
                         </div>
@@ -814,10 +847,7 @@
             <div class="grid">
                 {% for product in products %}
                     <div class="card flower-card">
-                        <img class="card-image"
-                             src="{{ product.image or '/static/images/no-image.jpg' }}"
-                             alt="{{ product.name }}"
-                             loading="lazy">
+                        <img class="card-image" src="{{ product.image or '/static/images/no-image.jpg' }}" alt="{{ product.name }}" loading="lazy">
 
                         <div class="card-content">
                             <h3>{{ product.name }}</h3>
@@ -833,24 +863,8 @@
                                         <div class="color-options">
                                             {% for color in product.colors %}
                                                 <label class="color-option">
-                                                    <input type="radio"
-                                                           name="color"
-                                                           value="{{ color }}"
-                                                           required
-                                                           {% if loop.first %}checked{% endif %}>
-
-                                                    <span class="color-circle
-                                                        {% if 'Бел' in color %}white
-                                                        {% elif 'Крас' in color %}red
-                                                        {% elif 'Роз' in color %}pink
-                                                        {% elif 'Голуб' in color or 'Син' in color %}blue
-                                                        {% elif 'Жёлт' in color or 'Желт' in color %}yellow
-                                                        {% elif 'Фиолет' in color or 'Лил' in color %}purple
-                                                        {% elif 'Оранж' in color %}orange
-                                                        {% elif 'Зел' in color %}green
-                                                        {% else %}other{% endif %}">
-                                                    </span>
-
+                                                    <input type="radio" name="color" value="{{ color }}" required {% if loop.first %}checked{% endif %}>
+                                                    <span class="color-circle {% if 'Бел' in color %}white{% elif 'Крас' in color %}red{% elif 'Роз' in color %}pink{% elif 'Голуб' in color or 'Син' in color %}blue{% elif 'Жёлт' in color or 'Желт' in color %}yellow{% elif 'Фиолет' in color or 'Лил' in color %}purple{% elif 'Оранж' in color %}orange{% elif 'Зел' in color %}green{% else %}other{% endif %}"></span>
                                                     <span>{{ color }}</span>
                                                 </label>
                                             {% endfor %}
@@ -875,6 +889,7 @@
 
         <section class="section">
             <h2 class="section-title">Мой букет</h2>
+
             {% if items %}
                 <div class="table-wrapper">
                     <table>
@@ -885,6 +900,7 @@
                             <th>Цена</th>
                             <th>Сумма</th>
                         </tr>
+
                         {% for item in items %}
                             <tr>
                                 <td>{{ item.flower }}</td>
@@ -896,6 +912,7 @@
                         {% endfor %}
                     </table>
                 </div>
+
                 <div class="price">Итого: {{ total_price }} ₸</div>
             {% else %}
                 <div class="empty">Пока букет пуст.</div>
@@ -905,6 +922,7 @@
     {% elif request.url.path == "/bouquet-builder/my" %}
 
         <h2 class="section-title">Мои сохранённые букеты</h2>
+
         {% if bouquets %}
             <div class="grid">
                 {% for bouquet in bouquets %}
@@ -912,6 +930,7 @@
                         <div class="card-content">
                             <h3>Букет №{{ bouquet.bouquet_id }}</h3>
                             <div class="price">{{ bouquet.total_price }} ₸</div>
+
                             {% for flower in bouquet.flowers %}
                                 <p>{{ flower.flower }} | {{ flower.color }} | {{ flower.quantity }} шт.</p>
                             {% endfor %}
@@ -926,6 +945,7 @@
     {% elif request.url.path == "/cart-page" %}
 
         <h2 class="section-title">Корзина</h2>
+
         {% if items %}
             <div class="table-wrapper">
                 <table>
@@ -938,6 +958,7 @@
                         <th>Сумма</th>
                         <th>Действие</th>
                     </tr>
+
                     {% for item in items %}
                         <tr>
                             <td>
@@ -947,16 +968,20 @@
                                     <span class="muted">Нет фото</span>
                                 {% endif %}
                             </td>
+
                             <td>{{ item.flower }}</td>
                             <td>{{ item.color }}</td>
                             <td>{{ item.price }} ₸</td>
+
                             <td>
                                 <form action="{% if item.item_type == 'ready_bouquet' %}/cart-page/change-bouquet/{{ item.cart_item_id }}{% else %}/cart-page/change/{{ item.cart_item_id }}{% endif %}" method="post">
                                     <input type="number" name="quantity" value="{{ item.quantity }}" min="1" required>
                                     <button class="button button-light" type="submit">Изменить</button>
                                 </form>
                             </td>
+
                             <td>{{ item.total_price }} ₸</td>
+
                             <td>
                                 <form action="{% if item.item_type == 'ready_bouquet' %}/cart-page/delete-bouquet/{{ item.cart_item_id }}{% else %}/cart-page/delete/{{ item.cart_item_id }}{% endif %}" method="post">
                                     <button class="button button-light" type="submit">Удалить</button>
@@ -971,11 +996,13 @@
 
             <div class="form-box">
                 <h2>Оформление заказа</h2>
-                <form action="/orders/create-page" method="post">
+
+                <form action="/orders/create" method="post">
                     <div class="form-group">
-                        <label>Номер телефона</label>
+                        <label>Номер телефона для доставки</label>
                         <input type="text" name="phone" required>
                     </div>
+
                     <button class="button" type="submit">Оформить заказ</button>
                 </form>
             </div>
@@ -983,6 +1010,7 @@
             <div class="empty">
                 <h3>Корзина пуста</h3>
                 <p>Добавьте цветы или готовый букет.</p>
+
                 <div class="actions">
                     <a href="/catalog" class="button">Каталог</a>
                     <a href="/ready-bouquets" class="button button-light">Готовые букеты</a>
@@ -993,74 +1021,200 @@
     {% elif request.url.path == "/orders-page" %}
 
         <h2 class="section-title">Мои заказы</h2>
-        {% if orders %}
+
+        {% set valid_orders = namespace(items=[]) %}
+
+        {% for order in orders %}
+            {% if order is mapping %}
+                {% set order_id = order.get('id') %}
+                {% set order_price = order.get('total_price') %}
+                {% set order_date = order.get('created_at') %}
+                {% set order_status = order.get('status') %}
+            {% else %}
+                {% set order_id = order[0] %}
+                {% set order_price = order[1] %}
+                {% set order_date = order[2] %}
+                {% set order_status = order[3] %}
+            {% endif %}
+
+            {% if order_id is not none and order_id|string|trim != '' %}
+                {% set valid_orders.items = valid_orders.items + [{
+                    'id': order_id,
+                    'price': order_price,
+                    'date': order_date,
+                    'status': order_status
+                }] %}
+            {% endif %}
+        {% endfor %}
+
+        {% if valid_orders.items %}
             <div class="grid">
-                {% for order in orders %}
+                {% for order in valid_orders.items %}
                     <div class="card">
                         <div class="card-content">
-                            <h3>Заказ №{{ order.order_id }}</h3>
-                            <p>Дата: {{ order.created_at }}</p>
-                            <p>Статус: <span class="status">{{ order.status }}</span></p>
-                            <div class="price">{{ order.total_price }} ₸</div>
-                            <a href="/orders-page/{{ order.order_id }}" class="button">Подробнее</a>
+                            <h3>Заказ №{{ order.id }}</h3>
+                            <p>Дата: {{ order.date or "Не указана" }}</p>
+                            <p>Статус: <span class="status">{{ order.status or "Новый" }}</span></p>
+                            <div class="price">{{ order.price if order.price is not none else 0 }} ₸</div>
+                            <a href="/orders-page/{{ order.id }}" class="button">Подробнее</a>
                         </div>
                     </div>
                 {% endfor %}
             </div>
         {% else %}
-            <div class="empty">У вас пока нет заказов.</div>
+            <div class="empty">
+                <h3>У вас пока нет заказов</h3>
+                <p>Когда вы оформите заказ, он появится здесь.</p>
+                <a href="/catalog" class="button">Перейти в каталог</a>
+            </div>
         {% endif %}
 
     {% elif request.url.path.startswith("/orders-page/") %}
 
-        <h2 class="section-title">Заказ №{{ order.order_id }}</h2>
+        <h2 class="section-title">Заказ №{{ order.id }}</h2>
+
         <div class="card">
             <div class="card-content">
                 <p>Клиент: {{ order.customer_name }}</p>
                 <p>Телефон: {{ order.phone }}</p>
                 <p>Дата: {{ order.created_at }}</p>
                 <p>Статус: <span class="status">{{ order.status }}</span></p>
+
                 <div class="price">Итого: {{ order.total_price }} ₸</div>
 
-                {% if order.products %}
-                    <h3>Обычные цветы</h3>
-                    {% for product in order.products %}
-                        <p>{{ product.name }} | {{ product.color }} | {{ product.quantity }} шт. | {{ product.price }} ₸ за штуку</p>
-                    {% endfor %}
-                {% endif %}
+                <h3>Состав заказа</h3>
 
-                {% if order.ready_bouquets %}
-                    <h3>Готовые букеты</h3>
-                    {% for bouquet in order.ready_bouquets %}
-                        <p>{{ bouquet.name }} | {{ bouquet.quantity }} шт. | {{ bouquet.price }} ₸ за штуку</p>
-                    {% endfor %}
-                {% endif %}
+                {% if items %}
+                    {% for item in items %}
+                        <div class="feature" style="margin-top:15px;">
+                            <h3>{{ item.name }}</h3>
+                            <p>Цвет: {{ item.color }}</p>
+                            <p>Количество: {{ item.quantity }} шт.</p>
+                            <p>Цена: {{ item.price }} ₸</p>
 
-                {% if order.bouquets %}
-                    <h3>Мои собранные букеты</h3>
-                    {% for bouquet in order.bouquets %}
-                        <p>Сохранённый букет №{{ bouquet.bouquet_id }}</p>
-                        <p>Количество: {{ bouquet.quantity }}</p>
-                        <p>Цена: {{ bouquet.price }} ₸</p>
-                        {% for flower in bouquet.flowers %}
-                            <p>{{ flower.name }} | {{ flower.color }} | {{ flower.quantity }} шт.</p>
-                        {% endfor %}
+                            {% if item.bouquet_flowers %}
+                                <h3>Состав индивидуального букета</h3>
+
+                                {% for flower in item.bouquet_flowers %}
+                                    <p>
+                                        {{ flower.flower_name }} |
+                                        {{ flower.color }} |
+                                        {{ flower.quantity }} шт. |
+                                        {{ flower.price }} ₸
+                                    </p>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
                     {% endfor %}
+                {% else %}
+                    <p>Состав заказа не найден.</p>
                 {% endif %}
             </div>
         </div>
+
         <a href="/orders-page" class="button button-light">Назад к заказам</a>
+
+    {% elif request.url.path == "/staff/orders" %}
+
+        <h2 class="section-title">Все заказы</h2>
+
+        {% if orders %}
+            <div class="grid">
+                {% for order in orders %}
+                    <div class="card">
+                        <div class="card-content">
+                            <h3>Заказ №{{ order[0] }}</h3>
+                            <p>Клиент: {{ order[1] }}</p>
+                            <p>Телефон: {{ order[2] }}</p>
+                            <p>Дата: {{ order[4] }}</p>
+                            <p>Статус: <span class="status">{{ order[5] }}</span></p>
+                            <div class="price">{{ order[3] }} ₸</div>
+
+                            <a href="/staff/orders/{{ order[0] }}" class="button">
+                                Посмотреть состав заказа
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty">Заказов пока нет.</div>
+        {% endif %}
+
+    {% elif request.url.path.startswith("/staff/orders/") %}
+
+        <h2 class="section-title">Заказ №{{ order.id }}</h2>
+
+        <div class="card">
+            <div class="card-content">
+                <p>Клиент: {{ order.customer_name }}</p>
+                <p>Телефон: {{ order.phone }}</p>
+                <p>Дата: {{ order.created_at }}</p>
+                <p>Статус: <span class="status">{{ order.status }}</span></p>
+
+                <div class="price">Итого: {{ order.total_price }} ₸</div>
+
+                <h3>Состав заказа</h3>
+
+                {% for item in items %}
+                    <div class="feature" style="margin-top:15px;">
+                        <h3>{{ item.name }}</h3>
+                        <p>Цвет: {{ item.color }}</p>
+                        <p>Количество: {{ item.quantity }} шт.</p>
+                        <p>Цена: {{ item.price }} ₸</p>
+
+                        {% if item.bouquet_flowers %}
+                            <h3>Состав индивидуального букета</h3>
+
+                            {% for flower in item.bouquet_flowers %}
+                                <p>
+                                    {{ flower.flower_name }} |
+                                    {{ flower.color }} |
+                                    {{ flower.quantity }} шт. |
+                                    {{ flower.price }} ₸
+                                </p>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <a href="/staff/orders" class="button button-light">Назад ко всем заказам</a>
 
     {% elif request.url.path == "/profile" %}
 
         <h2 class="section-title">Мой профиль</h2>
+
         <div class="card">
             <div class="card-content">
                 <h3>Информация об аккаунте</h3>
                 <p>Имя: {{ request.state.user.name }}</p>
                 <p>Логин: {{ request.state.user.login }}</p>
-                <p>Роль: {{ request.state.user.role }}</p>
             </div>
+        </div>
+
+        <div class="form-box">
+            <h2>Изменение пароля</h2>
+
+            <form action="/profile/change-password" method="post">
+                <div class="form-group">
+                    <label>Текущий пароль</label>
+                    <input type="password" name="current_password" required autocomplete="current-password">
+                </div>
+
+                <div class="form-group">
+                    <label>Новый пароль</label>
+                    <input type="password" name="new_password" minlength="8" required autocomplete="new-password">
+                </div>
+
+                <div class="form-group">
+                    <label>Повторите новый пароль</label>
+                    <input type="password" name="confirm_password" minlength="8" required autocomplete="new-password">
+                </div>
+
+                <button class="button" type="submit">Изменить пароль</button>
+            </form>
         </div>
 
     {% elif request.url.path == "/manager" %}
@@ -1069,6 +1223,7 @@
 
         <section class="section" id="orders">
             <h3 class="section-title">Управление заказами</h3>
+
             {% if orders %}
                 <div class="grid">
                     {% for order in orders %}
@@ -1093,6 +1248,7 @@
                                             <option value="Отменён" {% if order.status == "Отменён" %}selected{% endif %}>Отменён</option>
                                         </select>
                                     </div>
+
                                     <button class="button" type="submit">Сохранить статус</button>
                                 </form>
                             </div>
@@ -1106,6 +1262,7 @@
 
         <section class="section" id="products">
             <h3 class="section-title">Управление товарами</h3>
+
             {% if products %}
                 <div class="table-wrapper">
                     <table>
@@ -1115,16 +1272,20 @@
                             <th>Наличие</th>
                             <th>Действие</th>
                         </tr>
+
                         {% for product in products %}
                             <tr>
                                 <td>{{ product.name }}</td>
+
                                 <td>
                                     <form action="/manager/change-price-page/{{ product.id }}" method="post">
                                         <input type="number" name="price" value="{{ product.price }}" min="1" required>
                                         <button class="button" type="submit">Изменить</button>
                                     </form>
                                 </td>
+
                                 <td>{{ "Есть" if product.available else "Нет" }}</td>
+
                                 <td>
                                     {% if product.available %}
                                         <form action="/manager/change-availability-page/{{ product.id }}" method="post">
@@ -1149,6 +1310,7 @@
 
         <section class="section" id="users">
             <h3 class="section-title">Управление клиентами</h3>
+
             {% if users %}
                 <div class="grid">
                     {% for customer in users %}
@@ -1157,6 +1319,7 @@
                                 <h3>{{ customer.name }}</h3>
                                 <p>Логин: {{ customer.login }}</p>
                                 <p>Статус: {{ "Заблокирован" if customer.is_banned else "Активен" }}</p>
+
                                 {% if customer.is_banned %}
                                     <form action="/manager/unban-user-page/{{ customer.id }}" method="post">
                                         <button class="button" type="submit">Разблокировать</button>
@@ -1178,6 +1341,7 @@
     {% elif request.url.path == "/admin" %}
 
         <h2 class="section-title">Панель администратора</h2>
+
         <div class="grid">
             <div class="feature">
                 <div class="feature-icon">🌸</div>
@@ -1185,12 +1349,14 @@
                 <p>Просмотр, добавление и удаление товаров.</p>
                 <a href="/admin/products-page" class="button">Открыть товары</a>
             </div>
+
             <div class="feature">
                 <div class="feature-icon">👥</div>
                 <h3>Пользователи</h3>
                 <p>Управление ролями пользователей.</p>
                 <a href="/admin/users-page" class="button">Открыть пользователей</a>
             </div>
+
             <div class="feature">
                 <div class="feature-icon">📊</div>
                 <h3>Аналитика магазина</h3>
@@ -1209,14 +1375,17 @@
                 <h3>Всего заказов</h3>
                 <div class="analytics-number">{{ analytics.total }}</div>
             </div>
+
             <div class="analytics-card">
                 <h3>Выполнено</h3>
                 <div class="analytics-number" style="color:#269b59;">{{ analytics.completed }}</div>
             </div>
+
             <div class="analytics-card">
                 <h3>Отменено</h3>
                 <div class="analytics-number" style="color:#dc4545;">{{ analytics.cancelled }}</div>
             </div>
+
             <div class="analytics-card">
                 <h3>Выручка</h3>
                 <div class="analytics-number">{{ analytics.revenue }} ₸</div>
@@ -1225,17 +1394,14 @@
 
         <section class="section">
             <h2 class="section-title">Статусы заказов</h2>
+
             <div class="analytics-chart">
-                {% if analytics.total > 0 %}
-                    <div class="donut-chart" style="background: conic-gradient(#269b59 0% {{ analytics.completed_percent }}%, #dc4545 {{ analytics.completed_percent }}% {{ analytics.completed_percent + analytics.cancelled_percent }}%, #397bd5 {{ analytics.completed_percent + analytics.cancelled_percent }}% 100%);">
-                {% else %}
-                    <div class="donut-chart" style="background:#eeeeee;">
-                {% endif %}
-                        <div class="chart-center">
-                            <strong>{{ analytics.total }}</strong>
-                            <span>Заказов</span>
-                        </div>
+                <div class="donut-chart">
+                    <div class="chart-center">
+                        <strong>{{ analytics.total }}</strong>
+                        <span>Заказов</span>
                     </div>
+                </div>
 
                 <div class="chart-legend">
                     <div class="legend-item">
@@ -1243,11 +1409,13 @@
                         Выполненные
                         <span class="legend-value">{{ analytics.completed }}</span>
                     </div>
+
                     <div class="legend-item">
                         <span class="legend-color" style="background:#dc4545;"></span>
                         Отменённые
                         <span class="legend-value">{{ analytics.cancelled }}</span>
                     </div>
+
                     <div class="legend-item">
                         <span class="legend-color" style="background:#397bd5;"></span>
                         Активные
@@ -1259,9 +1427,13 @@
 
         <section class="section">
             <h2 class="section-title">Подробная статистика</h2>
+
             <div class="table-wrapper">
                 <table>
-                    <tr><th>Статус</th><th>Количество</th></tr>
+                    <tr>
+                        <th>Статус</th>
+                        <th>Количество</th>
+                    </tr>
                     <tr><td>Новые</td><td>{{ analytics.new }}</td></tr>
                     <tr><td>В обработке</td><td>{{ analytics.processing }}</td></tr>
                     <tr><td>В доставке</td><td>{{ analytics.delivery }}</td></tr>
@@ -1279,27 +1451,33 @@
 
         <div class="form-box">
             <h2>Добавить товар</h2>
+
             <form action="/admin/add-product-page" method="post">
                 <div class="form-group">
                     <label>Название</label>
                     <input type="text" name="name" required>
                 </div>
+
                 <div class="form-group">
                     <label>Категория</label>
                     <input type="text" name="category" required>
                 </div>
+
                 <div class="form-group">
                     <label>Цена</label>
                     <input type="number" name="price" min="1" required>
                 </div>
+
                 <div class="form-group">
                     <label>Цвета</label>
                     <input type="text" name="color" placeholder="Белый, Красный" required>
                 </div>
+
                 <div class="form-group">
                     <label>Описание</label>
                     <textarea name="description"></textarea>
                 </div>
+
                 <button class="button" type="submit">Добавить товар</button>
             </form>
         </div>
@@ -1307,18 +1485,18 @@
         {% if products %}
             <section class="section">
                 <h3 class="section-title">Список товаров</h3>
+
                 <div class="grid">
                     {% for product in products %}
                         <div class="card">
-                            <img class="card-image"
-                                 src="{{ product.image or '/static/images/no-image.jpg' }}"
-                                 alt="{{ product.name }}"
-                                 loading="lazy">
+                            <img class="card-image" src="{{ product.image or '/static/images/no-image.jpg' }}" alt="{{ product.name }}" loading="lazy">
+
                             <div class="card-content">
                                 <h3>{{ product.name }}</h3>
                                 <p>Категория: {{ product.category }}</p>
                                 <p>Цвета: {{ product.color }}</p>
                                 <div class="price">{{ product.price }} ₸</div>
+
                                 <form action="/admin/delete-product-page/{{ product.id }}" method="post">
                                     <button class="button button-light" type="submit">Удалить товар</button>
                                 </form>
@@ -1334,6 +1512,7 @@
     {% elif request.url.path == "/admin/users-page" %}
 
         <h2 class="section-title">Управление пользователями</h2>
+
         {% if users %}
             <div class="table-wrapper">
                 <table>
@@ -1343,6 +1522,7 @@
                         <th>Роль</th>
                         <th>Изменить роль</th>
                     </tr>
+
                     {% for customer in users %}
                         <tr>
                             <td>{{ customer.name }}</td>
@@ -1351,11 +1531,13 @@
                             <td>
                                 <form action="/admin/change-role-page" method="post">
                                     <input type="hidden" name="login" value="{{ customer.login }}">
+
                                     <select name="role">
                                         <option value="customer" {% if customer.role == "customer" %}selected{% endif %}>Покупатель</option>
                                         <option value="manager" {% if customer.role == "manager" %}selected{% endif %}>Менеджер</option>
                                         <option value="admin" {% if customer.role == "admin" %}selected{% endif %}>Администратор</option>
                                     </select>
+
                                     <button class="button" type="submit">Сохранить</button>
                                 </form>
                             </td>

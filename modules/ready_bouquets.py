@@ -1,3 +1,4 @@
+
 from fastapi import APIRouter, Request, Depends, Form, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -19,12 +20,28 @@ def ready_bouquets_page(request: Request):
         ORDER BY id DESC
         """,
         fetch="all"
-    )
+    ) or []
+
+    ready_bouquets = []
+
+    for bouquet in bouquets:
+        ready_bouquets.append({
+            "id": bouquet[0],
+            "name": bouquet[1],
+            "description": bouquet[2],
+            "price": float(bouquet[3]),
+            "image": bouquet[4]
+        })
 
     return templates.TemplateResponse(
         request=request,
         name="interface.html",
-        context={"ready_bouquets": bouquets, "error": None}
+        context={
+            "request": request,
+            "ready_bouquets": ready_bouquets,
+            "error": None,
+            "message": None
+        }
     )
 
 
@@ -36,11 +53,15 @@ def add_ready_bouquet(
     user=Depends(get_current_user)
 ):
     if quantity <= 0:
-        raise HTTPException(400, "Количество должно быть больше нуля!")
+        raise HTTPException(
+            400,
+            "Количество должно быть больше нуля!"
+        )
 
     bouquet = db_execute(
         """
-        SELECT id FROM ready_bouquets
+        SELECT id
+        FROM ready_bouquets
         WHERE id = %s AND available = TRUE
         """,
         (bouquet_id,),
@@ -48,7 +69,10 @@ def add_ready_bouquet(
     )
 
     if bouquet is None:
-        raise HTTPException(404, "Готовый букет не найден!")
+        raise HTTPException(
+            404,
+            "Готовый букет не найден!"
+        )
 
     cart_item = db_execute(
         """
@@ -62,18 +86,26 @@ def add_ready_bouquet(
 
     if cart_item:
         db_execute(
-            "UPDATE ready_bouquet_cart SET quantity = %s WHERE id = %s",
-            (cart_item[1] + quantity, cart_item[0]),
+            """
+            UPDATE ready_bouquet_cart
+            SET quantity = quantity + %s
+            WHERE id = %s
+            """,
+            (quantity, cart_item[0]),
             commit=True
         )
     else:
         db_execute(
             """
-            INSERT INTO ready_bouquet_cart (user_id, bouquet_id, quantity)
+            INSERT INTO ready_bouquet_cart
+            (user_id, bouquet_id, quantity)
             VALUES (%s, %s, %s)
             """,
             (user["id"], bouquet_id, quantity),
             commit=True
         )
 
-    return RedirectResponse("/cart-page", status_code=303)
+    return RedirectResponse(
+        "/cart-page",
+        status_code=303
+    )
