@@ -18,50 +18,15 @@ ALLOWED_STATUS_TRANSITIONS = {
 }
 
 
-def get_active_orders_with_items() -> list[dict]:
-    """Возвращает активные заказы вместе с товарами и составом букетов."""
+def get_items_for_order(order_id: int):
     rows = db_execute(
-        """
-        SELECT id, customer_name, phone, total_price, created_at, status
-        FROM orders
-        WHERE status NOT IN ('Выполнен', 'Отменён')
-        ORDER BY created_at DESC
-        """,
-        fetch="all",
-    ) or []
-
-    orders = []
-    for row in rows:
-        order_id = row[0]
-        orders.append(
-            {
-                "id": order_id,
-                "customer_name": row[1],
-                "phone": row[2],
-                "total_price": float(row[3]),
-                "created_at": row[4],
-                "status": row[5],
-                "items": get_items_for_order(order_id),
-            }
-        )
-    return orders
-
-
-def get_items_for_order(order_id: int) -> list[dict]:
-    """Возвращает позиции заказа и цветы внутри индивидуального букета."""
-    item_rows = db_execute(
-        """
-        SELECT id, product_name, color, quantity, price, bouquet_id
-        FROM order_items
-        WHERE order_id = %s
-        ORDER BY id
-        """,
+        "SELECT id, product_name, color, quantity, price, bouquet_id FROM order_items WHERE order_id = %s ORDER BY id",
         (order_id,),
         fetch="all",
     ) or []
 
     items = []
-    for item in item_rows:
+    for item in rows:
         bouquet_id = item[5]
         bouquet_flowers = []
 
@@ -69,9 +34,7 @@ def get_items_for_order(order_id: int) -> list[dict]:
             flower_rows = db_execute(
                 """
                 SELECT COALESCE(products.name, bouquet_items.flower_name, 'Цветок'),
-                       bouquet_items.color,
-                       bouquet_items.quantity,
-                       bouquet_items.price
+                       bouquet_items.color, bouquet_items.quantity, bouquet_items.price
                 FROM bouquet_items
                 LEFT JOIN products ON products.id = bouquet_items.product_id
                 WHERE bouquet_items.bouquet_id = %s
@@ -81,14 +44,9 @@ def get_items_for_order(order_id: int) -> list[dict]:
                 fetch="all",
             ) or []
 
-            for flower in flower_rows:
+            for f in flower_rows:
                 bouquet_flowers.append(
-                    {
-                        "flower_name": flower[0],
-                        "color": flower[1],
-                        "quantity": flower[2],
-                        "price": float(flower[3]),
-                    }
+                    {"flower_name": f[0], "color": f[1], "quantity": f[2], "price": float(f[3])}
                 )
 
         items.append(
@@ -102,33 +60,53 @@ def get_items_for_order(order_id: int) -> list[dict]:
                 "bouquet_flowers": bouquet_flowers,
             }
         )
-
     return items
 
 
-@router.get("/manager")
-def manager_panel(
-    request: Request,
-    user=Depends(require_roles("manager", "admin")),
-):
-    orders = get_active_orders_with_items()
-
-    products = db_execute(
+def get_active_orders_with_items():
+    rows = db_execute(
         """
-        SELECT id, name, category, color, price, available
-        FROM products
-        ORDER BY id
+        SELECT id, customer_name, phone, total_price, created_at, status
+        FROM orders
+        WHERE status NOT IN ('Выполнен', 'Отменён')
+        ORDER BY created_at DESC
         """,
         fetch="all",
     ) or []
 
+    return [
+        {
+            "id": r[0],
+            "customer_name": r[1],
+            "phone": r[2],
+            "total_price": float(r[3]),
+            "created_at": r[4],
+            "status": r[5],
+            "items": get_items_for_order(r[0]),
+        }
+        for r in rows
+    ]
+
+
+def set_user_ban_status(user_id: int, is_banned: bool):
+    updated = db_execute(
+        "UPDATE users SET is_banned = %s WHERE id = %s AND role = 'customer'",
+        (is_banned, user_id),
+        commit=True,
+        fetch="rowcount",
+    )
+    if updated == 0:
+        raise HTTPException(404, "Клиент не найден!")
+
+
+@router.get("/manager")
+def manager_panel(request: Request, user=Depends(require_roles("manager", "admin"))):
+    products = db_execute(
+        "SELECT id, name, category, color, price, available FROM products ORDER BY id",
+        fetch="all",
+    ) or []
     users = db_execute(
-        """
-        SELECT id, name, login, is_banned
-        FROM users
-        WHERE role = 'customer'
-        ORDER BY id
-        """,
+        "SELECT id, name, login, is_banned FROM users WHERE role = 'customer' ORDER BY id",
         fetch="all",
     ) or []
 
@@ -139,26 +117,14 @@ def manager_panel(
             "request": request,
             "page": "manager",
             "user": user,
-            "orders": orders,
+            "orders": get_active_orders_with_items(),
             "products": [
-                {
-                    "id": item[0],
-                    "name": item[1],
-                    "category": item[2],
-                    "color": item[3],
-                    "price": float(item[4]),
-                    "available": item[5],
-                }
-                for item in products
+                {"id": p[0], "name": p[1], "category": p[2], "color": p[3], "price": float(p[4]), "available": p[5]}
+                for p in products
             ],
             "users": [
-                {
-                    "id": item[0],
-                    "name": item[1],
-                    "login": item[2],
-                    "is_banned": item[3],
-                }
-                for item in users
+                {"id": u[0], "name": u[1], "login": u[2], "is_banned": u[3]}
+                for u in users
             ],
             "error": None,
             "message": None,
@@ -167,13 +133,9 @@ def manager_panel(
 
 
 @router.post("/manager/change-price-page/{product_id}")
-def change_price_page(
-    product_id: int,
-    price: float = Form(...),
-    user=Depends(require_roles("manager", "admin")),
-):
+def change_price_page(product_id: int, price: float = Form(...), user=Depends(require_roles("manager", "admin"))):
     if price <= 0:
-        raise HTTPException(status_code=400, detail="Цена должна быть больше нуля!")
+        raise HTTPException(400, "Цена должна быть больше нуля!")
 
     updated = db_execute(
         "UPDATE products SET price = %s WHERE id = %s",
@@ -182,17 +144,13 @@ def change_price_page(
         fetch="rowcount",
     )
     if updated == 0:
-        raise HTTPException(status_code=404, detail="Товар не найден!")
+        raise HTTPException(404, "Товар не найден!")
 
     return RedirectResponse("/manager#products", status_code=303)
 
 
 @router.post("/manager/change-availability-page/{product_id}")
-def change_availability_page(
-    product_id: int,
-    available: bool = Form(...),
-    user=Depends(require_roles("manager", "admin")),
-):
+def change_availability_page(product_id: int, available: bool = Form(...), user=Depends(require_roles("manager", "admin"))):
     updated = db_execute(
         "UPDATE products SET available = %s WHERE id = %s",
         (available, product_id),
@@ -200,7 +158,7 @@ def change_availability_page(
         fetch="rowcount",
     )
     if updated == 0:
-        raise HTTPException(status_code=404, detail="Товар не найден!")
+        raise HTTPException(404, "Товар не найден!")
 
     return RedirectResponse("/manager#products", status_code=303)
 
@@ -208,72 +166,28 @@ def change_availability_page(
 @router.post("/manager/change-order-status-page/{order_id}")
 def change_order_status_page(
     order_id: int,
-    status: Literal[
-        "Новый", "В обработке", "В доставке", "Выполнен", "Отменён"
-    ] = Form(...),
+    status: Literal["Новый", "В обработке", "В доставке", "Выполнен", "Отменён"] = Form(...),
     user=Depends(require_roles("manager", "admin")),
 ):
-    order = db_execute(
-        "SELECT status FROM orders WHERE id = %s",
-        (order_id,),
-        fetch="one",
-    )
+    order = db_execute("SELECT status FROM orders WHERE id = %s", (order_id,), fetch="one")
     if order is None:
-        raise HTTPException(status_code=404, detail="Заказ не найден!")
+        raise HTTPException(404, "Заказ не найден!")
 
     current_status = order[0]
-    allowed_next = ALLOWED_STATUS_TRANSITIONS.get(current_status, set())
-    if status not in allowed_next:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Нельзя изменить статус заказа с «{current_status}» на «{status}»!",
-        )
+    if status not in ALLOWED_STATUS_TRANSITIONS.get(current_status, set()):
+        raise HTTPException(400, f"Нельзя изменить статус заказа с «{current_status}» на «{status}»!")
 
-    db_execute(
-        "UPDATE orders SET status = %s WHERE id = %s",
-        (status, order_id),
-        commit=True,
-    )
+    db_execute("UPDATE orders SET status = %s WHERE id = %s", (status, order_id), commit=True)
     return RedirectResponse("/manager#orders", status_code=303)
 
 
 @router.post("/manager/ban-user-page/{user_id}")
-def ban_user_page(
-    user_id: int,
-    user=Depends(require_roles("manager", "admin")),
-):
-    updated = db_execute(
-        """
-        UPDATE users
-        SET is_banned = TRUE
-        WHERE id = %s AND role = 'customer'
-        """,
-        (user_id,),
-        commit=True,
-        fetch="rowcount",
-    )
-    if updated == 0:
-        raise HTTPException(status_code=404, detail="Клиент не найден!")
-
+def ban_user_page(user_id: int, user=Depends(require_roles("manager", "admin"))):
+    set_user_ban_status(user_id, True)
     return RedirectResponse("/manager#users", status_code=303)
 
 
 @router.post("/manager/unban-user-page/{user_id}")
-def unban_user_page(
-    user_id: int,
-    user=Depends(require_roles("manager", "admin")),
-):
-    updated = db_execute(
-        """
-        UPDATE users
-        SET is_banned = FALSE
-        WHERE id = %s AND role = 'customer'
-        """,
-        (user_id,),
-        commit=True,
-        fetch="rowcount",
-    )
-    if updated == 0:
-        raise HTTPException(status_code=404, detail="Клиент не найден!")
-
+def unban_user_page(user_id: int, user=Depends(require_roles("manager", "admin"))):
+    set_user_ban_status(user_id, False)
     return RedirectResponse("/manager#users", status_code=303)
