@@ -1819,10 +1819,10 @@
                                 <p class="muted">{{ order.created_at }}</p>
                                 <div class="price">{{ order.total_price }} ₸</div>
 
-                                {% if order.items %}
+                                {% if order.get('items') %}
                                     <div style="margin:10px 0 14px;padding:12px;background:var(--bg-soft);border-radius:12px;font-size:13px;">
                                         <strong>Состав заказа:</strong>
-                                        {% for item in order.items %}
+                                        {% for item in order.get('items', []) %}
                                             <div style="margin-top:6px;">
                                                 <span>• {{ item.name }}{% if item.color %} ({{ item.color }}){% endif %} — {{ item.quantity }} шт.</span>
                                                 {% if item.bouquet_flowers %}
