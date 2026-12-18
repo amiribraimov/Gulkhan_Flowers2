@@ -16,9 +16,6 @@ def db_execute(query, params=(), fetch=None, commit=False):
         cursor = connection.cursor()
         cursor.execute(query, params)
 
-        if commit:
-            connection.commit()
-
         if fetch == "one":
             return cursor.fetchone()
 
@@ -27,6 +24,13 @@ def db_execute(query, params=(), fetch=None, commit=False):
 
         if fetch == "rowcount":
             return cursor.rowcount
+
+        if commit:
+            connection.commit()
+
+    except Exception:
+        connection.rollback()
+        raise
 
     finally:
         connection.close()
@@ -44,7 +48,7 @@ def get_user_by_token(token):
 
     user = db_execute(
         """
-        SELECT id, name, login, role, is_banned
+        SELECT id, name, login, role
         FROM users
         WHERE id = %s
         """,
@@ -52,7 +56,7 @@ def get_user_by_token(token):
         fetch="one"
     )
 
-    if not user or user[4]:
+    if not user:
         active_users.pop(token, None)
         return None
 

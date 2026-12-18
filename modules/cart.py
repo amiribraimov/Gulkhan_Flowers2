@@ -9,11 +9,13 @@ router = APIRouter()
 templates = Jinja2Templates(directory="templates")
 
 
+# Проверка количества
 def check_quantity(quantity):
     if quantity <= 0:
         raise HTTPException(400, "Количество должно быть больше нуля!")
 
 
+# Добавление обычного цветка в корзину
 def add_product_to_cart(product_id, color, quantity, user_id):
     check_quantity(quantity)
 
@@ -30,7 +32,11 @@ def add_product_to_cart(product_id, color, quantity, user_id):
     if product is None:
         raise HTTPException(404, "Цветок не найден!")
 
-    colors = [item.strip() for item in product[2].split(",")] if product[2] else []
+    colors = [
+        item.strip()
+        for item in product[2].split(",")
+        if item.strip()
+    ] if product[2] else []
 
     selected_color = next(
         (
@@ -76,11 +82,16 @@ def add_product_to_cart(product_id, color, quantity, user_id):
     return product
 
 
+# Получение всех товаров корзины
 def get_cart_items(user_id):
     products = db_execute(
         """
-        SELECT cart_items.id, products.name, cart_items.color,
-               cart_items.quantity, products.price, products.image
+        SELECT cart_items.id,
+               products.name,
+               cart_items.color,
+               cart_items.quantity,
+               products.price,
+               products.image
         FROM cart_items
         JOIN products ON cart_items.product_id = products.id
         WHERE cart_items.user_id = %s
@@ -88,12 +99,15 @@ def get_cart_items(user_id):
         """,
         (user_id,),
         fetch="all"
-    )
+    ) or []
 
+    # Готовые букеты
     ready_bouquets = db_execute(
         """
-        SELECT ready_bouquet_cart.id, ready_bouquets.name,
-               ready_bouquet_cart.quantity, ready_bouquets.price,
+        SELECT ready_bouquet_cart.id,
+               ready_bouquets.name,
+               ready_bouquet_cart.quantity,
+               ready_bouquets.price,
                ready_bouquets.image
         FROM ready_bouquet_cart
         JOIN ready_bouquets
@@ -103,24 +117,29 @@ def get_cart_items(user_id):
         """,
         (user_id,),
         fetch="all"
-    )
+    ) or []
 
+    # Индивидуальные букеты
     custom_bouquets = db_execute(
         """
-        SELECT custom_bouquet_cart.id, custom_bouquet_cart.quantity,
-               bouquets.id, bouquets.total_price
+        SELECT custom_bouquet_cart.id,
+               custom_bouquet_cart.quantity,
+               bouquets.id,
+               bouquets.total_price
         FROM custom_bouquet_cart
-        JOIN bouquets ON custom_bouquet_cart.bouquet_id = bouquets.id
+        JOIN bouquets
+            ON custom_bouquet_cart.bouquet_id = bouquets.id
         WHERE custom_bouquet_cart.user_id = %s
         ORDER BY custom_bouquet_cart.id
         """,
         (user_id,),
         fetch="all"
-    )
+    ) or []
 
     cart = []
     total_price = 0
 
+    # Обычные цветы
     for item in products:
         price = float(item[4])
         item_total = price * item[3]
@@ -137,6 +156,7 @@ def get_cart_items(user_id):
             "item_type": "flower"
         })
 
+    # Готовые букеты
     for item in ready_bouquets:
         price = float(item[3])
         item_total = price * item[2]
@@ -153,6 +173,7 @@ def get_cart_items(user_id):
             "item_type": "ready_bouquet"
         })
 
+    # Индивидуальные букеты
     for item in custom_bouquets:
         price = float(item[3])
         item_total = price * item[1]
@@ -172,6 +193,7 @@ def get_cart_items(user_id):
     return cart, total_price
 
 
+# Добавление цветка
 @router.post("/cart/add")
 def add_to_cart(
     product_id: int,
@@ -179,7 +201,9 @@ def add_to_cart(
     quantity: int,
     user=Depends(get_current_user)
 ):
-    product = add_product_to_cart(product_id, color, quantity, user["id"])
+    product = add_product_to_cart(
+        product_id, color, quantity, user["id"]
+    )
 
     return {
         "message": "Цветок добавлен в корзину!",
@@ -190,27 +214,41 @@ def add_to_cart(
     }
 
 
+# Просмотр корзины через API
 @router.get("/cart")
 def get_cart(user=Depends(get_current_user)):
     cart, total_price = get_cart_items(user["id"])
-    return {"items": cart, "total_price": total_price}
+
+    return {
+        "items": cart,
+        "total_price": total_price
+    }
 
 
+# Страница корзины
 @router.get("/cart-page")
-def cart_page(request: Request, user=Depends(get_current_user)):
+def cart_page(
+    request: Request,
+    user=Depends(get_current_user)
+):
     cart, total_price = get_cart_items(user["id"])
 
     return templates.TemplateResponse(
         request=request,
         name="interface.html",
         context={
+            "request": request,
+            "user": user,
+            "current_user": user,
             "items": cart,
             "total_price": total_price,
-            "error": None
+            "error": None,
+            "message": None
         }
     )
 
 
+# Добавление цветка со страницы
 @router.post("/cart-page/add")
 def add_to_cart_page(
     product_id: int = Form(...),
@@ -218,12 +256,28 @@ def add_to_cart_page(
     quantity: int = Form(...),
     user=Depends(get_current_user)
 ):
-    add_product_to_cart(product_id, color, quantity, user["id"])
-    return RedirectResponse("/cart-page", status_code=303)
+    add_product_to_cart(
+        product_id, color, quantity, user["id"]
+    )
+
+    return RedirectResponse(
+        "/cart-page",
+        status_code=303
+    )
 
 
+# Изменение количества
 def change_quantity(table, item_id, quantity, user_id, message):
     check_quantity(quantity)
+
+    allowed_tables = [
+        "cart_items",
+        "ready_bouquet_cart",
+        "custom_bouquet_cart"
+    ]
+
+    if table not in allowed_tables:
+        raise HTTPException(400, "Недопустимая таблица!")
 
     result = db_execute(
         f"""
@@ -240,6 +294,7 @@ def change_quantity(table, item_id, quantity, user_id, message):
         raise HTTPException(404, message)
 
 
+# Изменение количества обычного цветка
 @router.post("/cart-page/change/{cart_item_id}")
 def change_quantity_page(
     cart_item_id: int,
@@ -247,12 +302,17 @@ def change_quantity_page(
     user=Depends(get_current_user)
 ):
     change_quantity(
-        "cart_items", cart_item_id, quantity,
-        user["id"], "Цветок в корзине не найден!"
+        "cart_items",
+        cart_item_id,
+        quantity,
+        user["id"],
+        "Цветок в корзине не найден!"
     )
+
     return RedirectResponse("/cart-page", status_code=303)
 
 
+# Изменение готового букета
 @router.post("/cart-page/change-bouquet/{cart_item_id}")
 def change_bouquet_quantity_page(
     cart_item_id: int,
@@ -260,12 +320,17 @@ def change_bouquet_quantity_page(
     user=Depends(get_current_user)
 ):
     change_quantity(
-        "ready_bouquet_cart", cart_item_id, quantity,
-        user["id"], "Букет в корзине не найден!"
+        "ready_bouquet_cart",
+        cart_item_id,
+        quantity,
+        user["id"],
+        "Букет в корзине не найден!"
     )
+
     return RedirectResponse("/cart-page", status_code=303)
 
 
+# Изменение индивидуального букета
 @router.post("/cart-page/change-custom-bouquet/{cart_item_id}")
 def change_custom_bouquet_quantity_page(
     cart_item_id: int,
@@ -273,46 +338,65 @@ def change_custom_bouquet_quantity_page(
     user=Depends(get_current_user)
 ):
     change_quantity(
-        "custom_bouquet_cart", cart_item_id, quantity,
-        user["id"], "Собранный букет не найден!"
+        "custom_bouquet_cart",
+        cart_item_id,
+        quantity,
+        user["id"],
+        "Собранный букет не найден!"
     )
+
     return RedirectResponse("/cart-page", status_code=303)
 
 
+# Удаление обычного цветка
 @router.post("/cart-page/delete/{cart_item_id}")
 def delete_from_cart_page(
     cart_item_id: int,
     user=Depends(get_current_user)
 ):
     db_execute(
-        "DELETE FROM cart_items WHERE id = %s AND user_id = %s",
+        """
+        DELETE FROM cart_items
+        WHERE id = %s AND user_id = %s
+        """,
         (cart_item_id, user["id"]),
         commit=True
     )
+
     return RedirectResponse("/cart-page", status_code=303)
 
 
+# Удаление готового букета
 @router.post("/cart-page/delete-bouquet/{cart_item_id}")
 def delete_bouquet_from_cart_page(
     cart_item_id: int,
     user=Depends(get_current_user)
 ):
     db_execute(
-        "DELETE FROM ready_bouquet_cart WHERE id = %s AND user_id = %s",
+        """
+        DELETE FROM ready_bouquet_cart
+        WHERE id = %s AND user_id = %s
+        """,
         (cart_item_id, user["id"]),
         commit=True
     )
+
     return RedirectResponse("/cart-page", status_code=303)
 
 
+# Удаление индивидуального букета
 @router.post("/cart-page/delete-custom-bouquet/{cart_item_id}")
 def delete_custom_bouquet_from_cart_page(
     cart_item_id: int,
     user=Depends(get_current_user)
 ):
     db_execute(
-        "DELETE FROM custom_bouquet_cart WHERE id = %s AND user_id = %s",
+        """
+        DELETE FROM custom_bouquet_cart
+        WHERE id = %s AND user_id = %s
+        """,
         (cart_item_id, user["id"]),
         commit=True
     )
+
     return RedirectResponse("/cart-page", status_code=303)
